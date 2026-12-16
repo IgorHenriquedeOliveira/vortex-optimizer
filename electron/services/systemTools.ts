@@ -59,7 +59,10 @@ export async function toggleStartupApp(
   entry: StartupAppEntry,
   enable: boolean
 ): Promise<CommandResult<StartupAppEntry[]>> {
-  const safeName = entry.name.replace(/"/g, '');
+  const safeName = entry.name.replace(/[^a-zA-Z0-9 ._-]/g, '');
+  if (!safeName) {
+    return { ok: false, error: 'Nome de aplicativo de inicialização inválido.' };
+  }
   const root = entry.hive === 'HKLM' ? 'HKLM:' : 'HKCU:';
   const approvedPath = `${root}\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run`;
   const valBytes = enable
@@ -67,10 +70,10 @@ export async function toggleStartupApp(
     : '@(3,0,0,0,0,0,0,0,0,0,0,0)';
 
   const script = `
-if (-not (Test-Path "${approvedPath}")) {
-  New-Item -Path "${approvedPath}" -Force | Out-Null
+if (-not (Test-Path '${approvedPath}')) {
+  New-Item -Path '${approvedPath}' -Force | Out-Null
 }
-New-ItemProperty -Path "${approvedPath}" -Name "${safeName}" -PropertyType Binary -Value ([byte[]]${valBytes}) -Force | Out-Null
+New-ItemProperty -Path '${approvedPath}' -Name '${safeName}' -PropertyType Binary -Value ([byte[]]${valBytes}) -Force | Out-Null
 `;
 
   const res =
@@ -276,29 +279,35 @@ $out -join '|'
 }
 
 export async function removeUwpApp(packageName: string): Promise<CommandResult<UwpAppEntry[]>> {
-  const safeName = packageName.replace(/[^a-zA-Z0-9._-]/g, '');
+  const allowed = UWP_CATALOG.find((u) => u.packageName === packageName);
+  if (!allowed) {
+    return { ok: false, error: 'Pacote UWP fora do catálogo seguro permitido.' };
+  }
   const res = await runPowerShell(
-    `Get-AppxPackage -Name "${safeName}" -ErrorAction SilentlyContinue | Remove-AppxPackage -ErrorAction Stop`,
+    `Get-AppxPackage -Name '${allowed.packageName}' -ErrorAction SilentlyContinue | Remove-AppxPackage -ErrorAction Stop`,
     15000
   );
   if (!res.ok) {
-    return { ok: false, error: res.stderr || `Não foi possível remover ${safeName}.` };
+    return { ok: false, error: res.stderr || `Não foi possível remover ${allowed.packageName}.` };
   }
   return { ok: true, data: await getUwpApps() };
 }
 
 export async function removeRecommendedUwpApps(): Promise<CommandResult<UwpAppEntry[]>> {
   const cmds = UWP_CATALOG.filter((u) => u.recommendedRemove)
-    .map((u) => `Get-AppxPackage -Name "${u.packageName}" -ErrorAction SilentlyContinue | Remove-AppxPackage -ErrorAction SilentlyContinue`)
+    .map((u) => `Get-AppxPackage -Name '${u.packageName}' -ErrorAction SilentlyContinue | Remove-AppxPackage -ErrorAction SilentlyContinue`)
     .join('\n');
   await runPowerShell(cmds, 25000);
   return { ok: true, data: await getUwpApps() };
 }
 
 export async function restoreUwpApp(packageName: string): Promise<CommandResult<UwpAppEntry[]>> {
-  const safeName = packageName.replace(/[^a-zA-Z0-9._-]/g, '');
+  const allowed = UWP_CATALOG.find((u) => u.packageName === packageName);
+  if (!allowed) {
+    return { ok: false, error: 'Pacote UWP fora do catálogo seguro permitido.' };
+  }
   const res = await runPowerShell(`
-$pkg = Get-AppxPackage -AllUsers -Name "${safeName}" -ErrorAction SilentlyContinue | Select-Object -First 1
+$pkg = Get-AppxPackage -AllUsers -Name '${allowed.packageName}' -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($pkg -and $pkg.InstallLocation) {
   Add-AppxPackage -DisableDevelopmentMode -Register "$($pkg.InstallLocation)\\AppXManifest.xml" -ErrorAction Stop
 } else {
@@ -371,16 +380,19 @@ export async function getEssentialRuntimes(): Promise<EssentialRuntimeEntry[]> {
 export async function installEssentialRuntime(
   wingetId: string
 ): Promise<CommandResult<EssentialRuntimeEntry[]>> {
-  const safeId = wingetId.replace(/[^a-zA-Z0-9.+_-]/g, '');
+  const allowed = RUNTIME_CATALOG.find((r) => r.wingetId === wingetId);
+  if (!allowed) {
+    return { ok: false, error: 'Pacote fora do catálogo verificado de runtimes.' };
+  }
   const res = await runBinary(
     'winget.exe',
-    ['install', '--id', safeId, '-e', '--silent', '--accept-package-agreements', '--accept-source-agreements'],
+    ['install', '--id', allowed.wingetId, '-e', '--silent', '--accept-package-agreements', '--accept-source-agreements'],
     120000
   );
   if (!res.ok) {
     return {
       ok: false,
-      error: res.stderr || `Falha ao instalar ${safeId} via winget.`,
+      error: res.stderr || `Falha ao instalar ${allowed.wingetId} via winget.`,
     };
   }
   return { ok: true, data: await getEssentialRuntimes() };

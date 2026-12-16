@@ -365,19 +365,18 @@ app.whenReady().then(async () => {
   await sleep(2200);
 
   const targets = [
-    { label: 'Painel', file: 'dashboard.png' },
-    { label: 'Otimizações', file: 'optimizer.png' },
-    { label: 'Input Lag & Rede', file: 'input-lag.png' },
-    { label: 'Limpeza & Boot', file: 'cleaner.png' },
-    { label: 'Raio-X & Testes', file: 'benchmark.png' },
+    { id: 'dashboard', file: 'dashboard.png' },
+    { id: 'optimizer', file: 'optimizer.png' },
+    { id: 'inputlag', file: 'input-lag.png' },
+    { id: 'cleaner', file: 'cleaner.png' },
+    { id: 'benchmarks', file: 'benchmark.png' },
   ];
 
   for (const t of targets) {
-    console.log('[Capture] Navigating to:', t.label);
+    console.log('[Capture] Navigating to:', t.id);
     await win.webContents.executeJavaScript(`
       (() => {
-        const btns = Array.from(document.querySelectorAll('aside button'));
-        const target = btns.find(b => b.textContent && b.textContent.includes(${JSON.stringify(t.label)}));
+        const target = document.querySelector('aside button[data-module-id="' + ${JSON.stringify(t.id)} + '"]');
         if (target) target.click();
       })();
     `);

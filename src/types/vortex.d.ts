@@ -272,6 +272,9 @@ export interface SaasState {
   autoStandbyPurgeEnabled: boolean;
   autoStandbyThresholdPercent: number;
   devPreviewSimulated: boolean;
+  licenseProvider?: 'lemonsqueezy' | 'gumroad' | 'kiwify' | 'offline';
+  offlineGraceUntil?: number | null;
+  offlineGraceDaysRemaining?: number;
 }
 
 export interface CommandResult<T = unknown> {
@@ -364,6 +367,7 @@ export interface VortexAPI {
   importProfileJson: () => Promise<CommandResult<OptimizationProfile[]>>;
   getBenchmarkHistory: () => Promise<BenchmarkRun[]>;
   saveBenchmarkRun: (run: Omit<BenchmarkRun, 'id'>) => Promise<BenchmarkRun[]>;
+  openExternalUrl: (url: string) => Promise<void>;
 }
 
 declare global {

@@ -235,7 +235,7 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#0B0B0C] text-[#F4F4F5] overflow-hidden border border-[#222226]">
+    <div className="h-screen w-screen flex flex-col bg-[#0A0B0E] text-[#F3F4F6] overflow-hidden border border-[#22262F]">
       <TitleBar
         hardwareBadge={saas.hardwareProfileBadge}
         tier={saas.tier}
@@ -257,7 +257,7 @@ export const App: React.FC = () => {
           restoring={restoring}
         />
 
-        <main className="flex-1 overflow-y-auto p-5 bg-[#0B0B0C]">
+        <main className="flex-1 overflow-y-auto p-5 bg-[#0A0B0E]">
           <div className="max-w-[1220px] mx-auto pb-8">
             {activeModule === 'dashboard' && (
               <Dashboard
@@ -371,10 +371,10 @@ export const App: React.FC = () => {
       {/* Notificação discreta */}
       {toast && (
         <div
-          className={`fixed bottom-4 right-4 z-50 flex items-center gap-2 px-3.5 py-2 rounded-md border text-xs bg-[#111113] ${
+          className={`fixed bottom-4 right-4 z-50 flex items-center gap-2 px-3.5 py-2 rounded-md border text-xs bg-[#111317] ${
             toast.isError
               ? 'border-[#EF4444]/50 text-[#EF4444]'
-              : 'border-[#10B981]/50 text-[#F4F4F5]'
+              : 'border-[#10B981]/50 text-[#F3F4F6]'
           }`}
         >
           {toast.isError ? (

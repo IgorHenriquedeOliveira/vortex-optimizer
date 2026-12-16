@@ -307,20 +307,20 @@ export const Benchmarks: React.FC<BenchmarksProps> = ({
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-base font-semibold text-[#F4F4F5] tracking-[-0.015em]">
+        <h1 className="text-base font-semibold text-[#F3F4F6] tracking-[-0.015em]">
           Raio-X do Sistema & Testes
         </h1>
-        <p className="text-xs text-[#94949E]">
+        <p className="text-xs text-[#8B92A0]">
           Diagnóstico ordenado por impacto (Kernel, Hz do monitor, MHz da RAM), Polling Rate e Antes vs. Depois
         </p>
       </div>
 
       {/* 1. Raio-X Completo de Gargalos (ordenado por impacto) */}
-      <section className="bg-[#111113] border border-[#222226] rounded-lg overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#222226] flex flex-wrap items-center justify-between gap-2">
+      <section className="bg-[#111317] border border-[#22262F] rounded-md overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#22262F] flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Radar className="w-4 h-4 text-[#FF5500]" strokeWidth={1.5} />
-            <span className="text-[13px] font-semibold text-[#F4F4F5]">
+            <Radar className="w-4 h-4 text-[#3B82F6]" strokeWidth={1.5} />
+            <span className="text-[13px] font-semibold text-[#F3F4F6]">
               Raio-X de Gargalos (Ordenado por Impacto)
             </span>
             <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/25">
@@ -331,10 +331,10 @@ export const Benchmarks: React.FC<BenchmarksProps> = ({
           <button
             onClick={runBottleneckScan}
             disabled={scanningBottlenecks}
-            className="flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium bg-[#161619] border border-[#222226] text-[#F4F4F5] hover:border-[#FF5500] disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium bg-[#181B20] border border-[#22262F] text-[#F3F4F6] hover:border-[#10B981] disabled:opacity-50"
           >
             <Radar
-              className={`w-3.5 h-3.5 text-[#FF5500] ${scanningBottlenecks ? 'animate-spin' : ''}`}
+              className={`w-3.5 h-3.5 text-[#3B82F6] ${scanningBottlenecks ? 'animate-spin' : ''}`}
               strokeWidth={1.5}
             />
             <span>{scanningBottlenecks ? 'Escaneando...' : 'Executar Raio-X'}</span>
@@ -342,7 +342,7 @@ export const Benchmarks: React.FC<BenchmarksProps> = ({
         </div>
 
         <table className="w-full text-left text-xs">
-          <thead className="bg-[#0B0B0C] text-[#5A5A64] text-[10px] uppercase border-b border-[#222226]">
+          <thead className="bg-[#0A0B0E] text-[#565D6D] text-[10px] uppercase border-b border-[#22262F]">
             <tr>
               <th className="px-4 py-2 font-medium">Impacto</th>
               <th className="px-4 py-2 font-medium">Parâmetro</th>
@@ -351,18 +351,18 @@ export const Benchmarks: React.FC<BenchmarksProps> = ({
               <th className="px-4 py-2 font-medium text-right">Ação</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#222226]">
+          <tbody className="divide-y divide-[#22262F]">
             {bottlenecks.map((item) => {
               const isBottleneck = item.status === 'BOTTLENECK';
               const impactStyle =
                 item.impactLevel === 'ALTO'
-                  ? 'text-[#FF5500] border-[#FF5500]/30 bg-[#FF5500]/10'
+                  ? 'text-[#F59E0B] border-[#F59E0B]/30 bg-[#F59E0B]/10'
                   : item.impactLevel === 'MÉDIO'
                     ? 'text-[#3B82F6] border-[#3B82F6]/30 bg-[#3B82F6]/10'
-                    : 'text-[#94949E] border-[#222226] bg-[#161619]';
+                    : 'text-[#8B92A0] border-[#22262F] bg-[#181B20]';
 
               return (
-                <tr key={item.id} className="hover:bg-[#161619]/40">
+                <tr key={item.id} className="hover:bg-[#181B20]/40">
                   <td className="px-4 py-2.5">
                     <span className={`px-1.5 py-0.5 rounded text-[10px] font-telemetry border ${impactStyle}`}>
                       {item.impactLevel}
@@ -371,27 +371,27 @@ export const Benchmarks: React.FC<BenchmarksProps> = ({
                   <td className="px-4 py-2.5">
                     <div className="flex items-center gap-2">
                       {isBottleneck ? (
-                        <AlertTriangle className="w-3.5 h-3.5 text-[#FF5500] shrink-0" strokeWidth={1.5} />
+                        <AlertTriangle className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" strokeWidth={1.5} />
                       ) : (
                         <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981] shrink-0" strokeWidth={1.5} />
                       )}
-                      <span className="font-medium text-[#F4F4F5]">{item.title}</span>
+                      <span className="font-medium text-[#F3F4F6]">{item.title}</span>
                       {item.proOnly && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] bg-[#FF5500]/10 text-[#FF5500] border border-[#FF5500]/30">
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] bg-[#F59E0B]/10 text-[#F59E0B] border border-[#F59E0B]/30">
                           <Lock className="w-2.5 h-2.5" strokeWidth={1.5} /> PRO
                         </span>
                       )}
                     </div>
-                    <div className="text-[11px] text-[#5A5A64] pl-5">{item.impactSummary}</div>
+                    <div className="text-[11px] text-[#565D6D] pl-5">{item.impactSummary}</div>
                   </td>
                   <td
                     className={`px-4 py-2.5 font-telemetry ${
-                      isBottleneck ? 'text-[#FF5500]' : 'text-[#10B981]'
+                      isBottleneck ? 'text-[#F59E0B]' : 'text-[#10B981]'
                     }`}
                   >
                     {item.currentReading}
                   </td>
-                  <td className="px-4 py-2.5 font-telemetry text-[#94949E] hidden md:table-cell">
+                  <td className="px-4 py-2.5 font-telemetry text-[#8B92A0] hidden md:table-cell">
                     {item.recommendedTarget}
                   </td>
                   <td className="px-4 py-2.5 text-right">
@@ -404,7 +404,7 @@ export const Benchmarks: React.FC<BenchmarksProps> = ({
                             onNavigateModule(item.targetModule);
                           }
                         }}
-                        className="px-2.5 py-1 rounded bg-[#161619] border border-[#222226] text-[11px] text-[#F4F4F5] hover:border-[#FF5500]"
+                        className="px-2.5 py-1 rounded bg-[#181B20] border border-[#22262F] text-[11px] text-[#F3F4F6] hover:border-[#10B981]"
                       >
                         {item.proOnly && tier !== 'PRO' ? 'Liberar PRO' : 'Abrir'}
                       </button>
@@ -421,7 +421,7 @@ export const Benchmarks: React.FC<BenchmarksProps> = ({
 
       {/* 2. Arena Minimalista: Polling Rate (Hz) + Tempo de Reação (ms) */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <section className="bg-[#111317] border border-[#22262F] rounded-lg p-4 space-y-3.5">
+        <section className="bg-[#111317] border border-[#22262F] rounded-md p-4 space-y-3.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <MousePointer2 className="w-4 h-4 text-[#3B82F6]" strokeWidth={1.5} />
@@ -471,7 +471,7 @@ export const Benchmarks: React.FC<BenchmarksProps> = ({
         </section>
 
         {/* Monitor de Ping & Jitter */}
-        <section className="bg-[#111317] border border-[#22262F] rounded-lg p-4 space-y-3.5">
+        <section className="bg-[#111317] border border-[#22262F] rounded-md p-4 space-y-3.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Wifi className="w-4 h-4 text-[#10B981]" strokeWidth={1.5} />
@@ -544,7 +544,7 @@ export const Benchmarks: React.FC<BenchmarksProps> = ({
       </div>
 
       {/* 3. Relatório Técnico Antes vs. Depois (Frame-Pacing Stress Test) */}
-      <section className="bg-[#111317] border border-[#22262F] rounded-lg p-4 space-y-4">
+      <section className="bg-[#111317] border border-[#22262F] rounded-md p-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Gauge className="w-4 h-4 text-[#10B981]" strokeWidth={1.5} />
@@ -579,7 +579,7 @@ export const Benchmarks: React.FC<BenchmarksProps> = ({
               ) : (
                 <Play className="w-3.5 h-3.5" strokeWidth={1.5} />
               )}
-              <span>{stressRunning ? `Abortar (${stressProgress}%)` : 'Iniciar Benchmark'}</span>
+              <span>{stressRunning ? `Abortar (${stressProgress}%)` : 'Iniciar Teste de Estabilidade'}</span>
             </button>
           </div>
         </div>
@@ -606,7 +606,7 @@ export const Benchmarks: React.FC<BenchmarksProps> = ({
             <div className="text-[11px] font-medium text-[#8B92A0]">Comparativo Direto</div>
             <div className="grid grid-cols-2 gap-2 text-xs font-telemetry">
               <div className="p-2.5 rounded bg-[#111317] border border-[#22262F]">
-                <div className="text-[10px] text-[#565D6D]">BASELINE</div>
+                <div className="text-[10px] text-[#565D6D]">PADRÃO (ANTES)</div>
                 <div className="text-base font-medium text-[#F3F4F6] mt-0.5">
                   {latestBaseline ? `${latestBaseline.avgFps} FPS` : '--'}
                 </div>

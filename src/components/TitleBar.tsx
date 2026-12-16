@@ -20,8 +20,8 @@ export const TitleBar: React.FC<TitleBarProps> = ({
   onOpenProModal,
 }) => {
   return (
-    <header className="h-[38px] bg-[#111113] border-b border-[#222226] flex items-center justify-between px-3 select-none drag-region shrink-0">
-      {/* Esquerda: Marca e Hardware */}
+    <header className="h-[38px] bg-[#111317] border-b border-[#22262F] flex items-center justify-between px-3 select-none drag-region shrink-0">
+      {/* Esquerda: Identidade e Hardware */}
       <div className="flex items-center gap-3 min-w-0">
         <div className="flex items-center gap-2">
           <svg
@@ -40,23 +40,23 @@ export const TitleBar: React.FC<TitleBarProps> = ({
               strokeLinejoin="round"
             />
           </svg>
-          <span className="text-xs font-bold tracking-[0.14em] text-[#F4F4F5]">VORTEX</span>
+          <span className="text-xs font-bold tracking-[0.14em] text-[#F3F4F6]">VORTEX</span>
         </div>
 
-        <div className="h-3.5 w-px bg-[#222226]" />
+        <div className="h-3.5 w-px bg-[#22262F]" />
 
-        <div className="flex items-center gap-1.5 text-[11px] text-[#94949E] truncate max-w-[340px]">
-          <Cpu className="w-3.5 h-3.5 text-[#5A5A64] shrink-0" strokeWidth={1.5} />
+        <div className="flex items-center gap-1.5 text-[11px] text-[#8B92A0] truncate max-w-[340px]">
+          <Cpu className="w-3.5 h-3.5 text-[#565D6D] shrink-0" strokeWidth={1.5} />
           <span className="font-telemetry truncate">{hardwareBadge}</span>
         </div>
       </div>
 
-      {/* Direita: Segurança, Privilégio, Estágio e Janela */}
+      {/* Direita: Backup, UAC, Plano e Controles da Janela */}
       <div className="flex items-center gap-2 no-drag">
-        <div className="hidden md:flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#0B0B0C] border border-[#222226] text-[10px] text-[#94949E]">
+        <div className="hidden md:flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#0A0B0E] border border-[#22262F] text-[10px] text-[#8B92A0]">
           <span
             className={`w-1.5 h-1.5 rounded-full ${
-              latestBackup ? 'bg-[#10B981]' : 'bg-[#FF5500]'
+              latestBackup ? 'bg-[#10B981]' : 'bg-[#F59E0B]'
             }`}
           />
           <span>{latestBackup ? 'Backup .reg Pronto' : 'Preparando Backup'}</span>
@@ -66,13 +66,13 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           onClick={onRequestElevation}
           title={
             isAdmin
-              ? 'Executando como Administrador'
-              : 'Clique para solicitar elevação UAC'
+              ? 'Executando com privilégios de Administrador'
+              : 'Clique para reiniciar como Administrador (UAC)'
           }
-          className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium border transition-colors ${
+          className={`flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium border transition-colors ${
             isAdmin
-              ? 'bg-[#0B0B0C] text-[#10B981] border-[#222226]'
-              : 'bg-[#0B0B0C] text-[#F59E0B] border-[#222226] hover:border-[#F59E0B]/50'
+              ? 'bg-[#0A0B0E] text-[#10B981] border-[#22262F]'
+              : 'bg-[#0A0B0E] text-[#F59E0B] border-[#F59E0B]/40 hover:bg-[#181B20]'
           }`}
         >
           {isAdmin ? (
@@ -80,41 +80,41 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           ) : (
             <ShieldAlert className="w-3 h-3" strokeWidth={1.5} />
           )}
-          <span>{isAdmin ? 'Admin Ativo' : 'UAC Padrão'}</span>
+          <span>{isAdmin ? 'Admin Ativo' : 'Reiniciar como Administrador'}</span>
         </button>
 
         <button
           onClick={onOpenProModal}
-          className={`px-2 py-0.5 rounded text-[10px] font-semibold tracking-wide border transition-colors ${
+          className={`px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-wide border transition-colors ${
             tier === 'PRO'
-              ? 'bg-[#FF5500]/15 text-[#FF5500] border-[#FF5500]/40'
-              : 'bg-[#161619] text-[#94949E] border-[#222226] hover:text-[#F4F4F5]'
+              ? 'bg-[#10B981]/10 text-[#10B981] border-[#10B981]/35'
+              : 'bg-[#181B20] text-[#8B92A0] border-[#22262F] hover:text-[#F3F4F6]'
           }`}
         >
-          {tier === 'PRO' ? 'ESTÁGIO PRO' : 'ESTÁGIO GRATUITO'}
+          {tier === 'PRO' ? 'PRO ATIVO' : 'VERSÃO GRATUITA'}
         </button>
 
-        <div className="h-3.5 w-px bg-[#222226] mx-0.5" />
+        <div className="h-3.5 w-px bg-[#22262F] mx-0.5" />
 
         <div className="flex items-center">
           <button
             onClick={() => window.vortexAPI.windowControl('minimize')}
             aria-label="Minimizar janela"
-            className="w-8 h-[37px] flex items-center justify-center text-[#94949E] hover:text-[#F4F4F5] hover:bg-[#161619] transition-colors"
+            className="w-8 h-[37px] flex items-center justify-center text-[#8B92A0] hover:text-[#F3F4F6] hover:bg-[#181B20] transition-colors"
           >
             <Minus className="w-3.5 h-3.5" strokeWidth={1.5} />
           </button>
           <button
             onClick={() => window.vortexAPI.windowControl('maximize')}
             aria-label="Maximizar janela"
-            className="w-8 h-[37px] flex items-center justify-center text-[#94949E] hover:text-[#F4F4F5] hover:bg-[#161619] transition-colors"
+            className="w-8 h-[37px] flex items-center justify-center text-[#8B92A0] hover:text-[#F3F4F6] hover:bg-[#181B20] transition-colors"
           >
             <Square className="w-3 h-3" strokeWidth={1.5} />
           </button>
           <button
             onClick={() => window.vortexAPI.windowControl('close')}
             aria-label="Fechar aplicação"
-            className="w-8 h-[37px] flex items-center justify-center text-[#94949E] hover:text-[#F4F4F5] hover:bg-[#EF4444]/80 transition-colors"
+            className="w-8 h-[37px] flex items-center justify-center text-[#8B92A0] hover:text-[#F3F4F6] hover:bg-[#EF4444]/80 transition-colors"
           >
             <X className="w-3.5 h-3.5" strokeWidth={1.5} />
           </button>

@@ -29,7 +29,7 @@ function formatBytes(bytes: number): string {
 }
 
 const SEGMENT_COLORS: Record<CleanerCategory['id'], string> = {
-  gpu_shaders: '#FF5500',
+  gpu_shaders: '#F59E0B',
   os_temp: '#3B82F6',
   launcher_caches: '#10B981',
 };
@@ -121,10 +121,10 @@ export const Cleaner: React.FC<CleanerProps> = ({ tier, onOpenProModal, onNotify
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-base font-semibold text-[#F4F4F5] tracking-[-0.015em]">
+          <h1 className="text-base font-semibold text-[#F3F4F6] tracking-[-0.015em]">
             Limpeza & Inicialização
           </h1>
-          <p className="text-xs text-[#94949E]">
+          <p className="text-xs text-[#8B92A0]">
             Inspetor de Shader Cache da GPU, arquivos temporários e controle de programas no boot
           </p>
         </div>
@@ -133,9 +133,9 @@ export const Cleaner: React.FC<CleanerProps> = ({ tier, onOpenProModal, onNotify
           <button
             onClick={runScan}
             disabled={scanning || cleaning}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#161619] border border-[#222226] text-xs font-medium text-[#F4F4F5] hover:border-[#5A5A64] disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#181B20] border border-[#22262F] text-xs font-medium text-[#F3F4F6] hover:border-[#565D6D] disabled:opacity-50"
           >
-            <Search className={`w-3.5 h-3.5 text-[#94949E] ${scanning ? 'animate-pulse' : ''}`} strokeWidth={1.5} />
+            <Search className={`w-3.5 h-3.5 text-[#8B92A0] ${scanning ? 'animate-pulse' : ''}`} strokeWidth={1.5} />
             <span>{scanning ? 'Analisando...' : 'Reescanear'}</span>
           </button>
 
@@ -143,7 +143,7 @@ export const Cleaner: React.FC<CleanerProps> = ({ tier, onOpenProModal, onNotify
             <button
               onClick={handleClean}
               disabled={cleaning || scanning || selectedIds.length === 0}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded bg-[#FF5500] text-[#0B0B0C] text-xs font-semibold hover:bg-[#FF661A] disabled:opacity-40"
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded bg-[#10B981] text-[#0A0B0E] text-xs font-semibold hover:bg-[#34D399] disabled:opacity-40"
             >
               <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>
@@ -155,14 +155,14 @@ export const Cleaner: React.FC<CleanerProps> = ({ tier, onOpenProModal, onNotify
       </div>
 
       {/* Sub-abas estilo Sistema */}
-      <div className="flex items-center justify-between gap-3 border-b border-[#222226] pb-2">
+      <div className="flex items-center justify-between gap-3 border-b border-[#22262F] pb-2">
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => setSubTab('clean')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium border transition-colors ${
               subTab === 'clean'
-                ? 'bg-[#161619] text-[#F4F4F5] border-[#FF5500]/50'
-                : 'text-[#94949E] border-transparent hover:text-[#F4F4F5]'
+                ? 'bg-[#181B20] text-[#F3F4F6] border-[#10B981]/50'
+                : 'text-[#8B92A0] border-transparent hover:text-[#F3F4F6]'
             }`}
           >
             <HardDrive className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -172,8 +172,8 @@ export const Cleaner: React.FC<CleanerProps> = ({ tier, onOpenProModal, onNotify
             onClick={() => setSubTab('startup')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium border transition-colors ${
               subTab === 'startup'
-                ? 'bg-[#161619] text-[#F4F4F5] border-[#FF5500]/50'
-                : 'text-[#94949E] border-transparent hover:text-[#F4F4F5]'
+                ? 'bg-[#181B20] text-[#F3F4F6] border-[#10B981]/50'
+                : 'text-[#8B92A0] border-transparent hover:text-[#F3F4F6]'
             }`}
           >
             <Rocket className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -191,13 +191,13 @@ export const Cleaner: React.FC<CleanerProps> = ({ tier, onOpenProModal, onNotify
       {subTab === 'clean' ? (
         <>
           {/* Barra Segmentada */}
-          <div className="bg-[#111113] border border-[#222226] rounded-lg p-4 space-y-3">
+          <div className="bg-[#111317] border border-[#22262F] rounded-md p-4 space-y-3">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-[#F4F4F5]">Espaço Recuperável por Categoria</span>
-              <span className="font-telemetry text-[#F4F4F5]">{formatBytes(totalReclaimable)}</span>
+              <span className="font-medium text-[#F3F4F6]">Espaço Recuperável por Categoria</span>
+              <span className="font-telemetry text-[#F3F4F6]">{formatBytes(totalReclaimable)}</span>
             </div>
 
-            <div className="w-full h-2.5 rounded bg-[#0B0B0C] border border-[#222226] overflow-hidden flex">
+            <div className="w-full h-2.5 rounded bg-[#0A0B0E] border border-[#22262F] overflow-hidden flex">
               {categories.map((cat) => {
                 const pct = totalReclaimable > 0 ? (cat.reclaimableBytes / totalReclaimable) * 100 : 0;
                 if (pct <= 0) return null;
@@ -216,13 +216,13 @@ export const Cleaner: React.FC<CleanerProps> = ({ tier, onOpenProModal, onNotify
 
             <div className="flex flex-wrap items-center gap-4 text-[11px]">
               {categories.map((cat) => (
-                <div key={cat.id} className="flex items-center gap-1.5 text-[#94949E]">
+                <div key={cat.id} className="flex items-center gap-1.5 text-[#8B92A0]">
                   <span
                     className="w-2 h-2 rounded-xs"
                     style={{ backgroundColor: SEGMENT_COLORS[cat.id] }}
                   />
                   <span>{cat.title}:</span>
-                  <span className="font-telemetry text-[#F4F4F5]">
+                  <span className="font-telemetry text-[#F3F4F6]">
                     {formatBytes(cat.reclaimableBytes)}
                   </span>
                 </div>
@@ -231,22 +231,22 @@ export const Cleaner: React.FC<CleanerProps> = ({ tier, onOpenProModal, onNotify
           </div>
 
           {lastResult && (
-            <div className="bg-[#111113] border border-[#10B981]/40 rounded-lg p-4 space-y-2">
+            <div className="bg-[#111317] border border-[#10B981]/40 rounded-md p-4 space-y-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-semibold text-[#10B981]">
                   <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />
                   <span>Limpeza Concluída — {formatBytes(lastResult.freedBytes)} Liberados</span>
                 </div>
-                <span className="font-telemetry text-[11px] text-[#5A5A64]">
+                <span className="font-telemetry text-[11px] text-[#565D6D]">
                   {new Date(lastResult.timestamp).toLocaleTimeString('pt-BR')}
                 </span>
               </div>
-              <div className="flex flex-wrap gap-4 text-[11px] font-telemetry text-[#94949E]">
+              <div className="flex flex-wrap gap-4 text-[11px] font-telemetry text-[#8B92A0]">
                 <span>Arquivos removidos: {lastResult.deletedFiles.toLocaleString('pt-BR')}</span>
                 <span>Em uso ignorados: {lastResult.skippedLockedFiles.toLocaleString('pt-BR')}</span>
               </div>
               {lastResult.shaderNotice && (
-                <div className="flex items-start gap-2 text-[11px] text-[#F59E0B] bg-[#0B0B0C] border border-[#222226] rounded px-3 py-2">
+                <div className="flex items-start gap-2 text-[11px] text-[#F59E0B] bg-[#0A0B0E] border border-[#22262F] rounded px-3 py-2">
                   <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" strokeWidth={1.5} />
                   <span>
                     Aviso de Shader Cache: os caches DirectX/NVIDIA/AMD foram limpos. Na primeira partida, os jogos recompilarão shaders brevemente.
@@ -256,7 +256,7 @@ export const Cleaner: React.FC<CleanerProps> = ({ tier, onOpenProModal, onNotify
             </div>
           )}
 
-          <div className="bg-[#111113] border border-[#222226] rounded-lg divide-y divide-[#222226] overflow-hidden">
+          <div className="bg-[#111317] border border-[#22262F] rounded-md divide-y divide-[#22262F] overflow-hidden">
             {categories.map((cat) => {
               const lockedByTier = Boolean(cat.proOnly && tier !== 'PRO');
               const isChecked = !lockedByTier && selected[cat.id];
@@ -264,7 +264,7 @@ export const Cleaner: React.FC<CleanerProps> = ({ tier, onOpenProModal, onNotify
 
               return (
                 <div key={cat.id}>
-                  <div className="px-4 py-3 flex items-center justify-between gap-4 hover:bg-[#161619]/40 transition-colors">
+                  <div className="px-4 py-3 flex items-center justify-between gap-4 hover:bg-[#181B20]/40 transition-colors">
                     <div className="flex items-center gap-3 min-w-0">
                       <button
                         onClick={() => {
@@ -278,40 +278,40 @@ export const Cleaner: React.FC<CleanerProps> = ({ tier, onOpenProModal, onNotify
                         className="shrink-0"
                       >
                         {lockedByTier ? (
-                          <Lock className="w-4 h-4 text-[#FF5500]" strokeWidth={1.5} />
+                          <Lock className="w-4 h-4 text-[#F59E0B]" strokeWidth={1.5} />
                         ) : isChecked ? (
                           <CheckSquare className="w-4 h-4 text-[#10B981]" strokeWidth={1.5} />
                         ) : (
-                          <Square className="w-4 h-4 text-[#5A5A64]" strokeWidth={1.5} />
+                          <Square className="w-4 h-4 text-[#565D6D]" strokeWidth={1.5} />
                         )}
                       </button>
 
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="text-[13px] font-medium text-[#F4F4F5]">{cat.title}</span>
+                          <span className="text-[13px] font-medium text-[#F3F4F6]">{cat.title}</span>
                           {cat.proOnly && (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#FF5500]/10 text-[#FF5500] border border-[#FF5500]/30">
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#F59E0B]/10 text-[#F59E0B] border border-[#F59E0B]/30">
                               <Lock className="w-2.5 h-2.5" strokeWidth={1.5} /> PRO
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-[#94949E] mt-0.5">{cat.subtitle}</p>
+                        <p className="text-xs text-[#8B92A0] mt-0.5">{cat.subtitle}</p>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-3 shrink-0">
                       <div className="text-right font-telemetry">
-                        <div className="text-xs font-medium text-[#F4F4F5]">
+                        <div className="text-xs font-medium text-[#F3F4F6]">
                           {formatBytes(cat.reclaimableBytes)}
                         </div>
-                        <div className="text-[10px] text-[#5A5A64]">
+                        <div className="text-[10px] text-[#565D6D]">
                           {cat.fileCount.toLocaleString('pt-BR')} arquivos
                         </div>
                       </div>
                       <button
                         onClick={() => setExpanded((prev) => ({ ...prev, [cat.id]: !prev[cat.id] }))}
                         aria-label={`Inspecionar diretórios de ${cat.title}`}
-                        className="p-1 rounded bg-[#161619] border border-[#222226] text-[#94949E] hover:text-[#F4F4F5]"
+                        className="p-1 rounded bg-[#181B20] border border-[#22262F] text-[#8B92A0] hover:text-[#F3F4F6]"
                       >
                         {isExpanded ? (
                           <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -323,18 +323,18 @@ export const Cleaner: React.FC<CleanerProps> = ({ tier, onOpenProModal, onNotify
                   </div>
 
                   {isExpanded && (
-                    <div className="border-t border-[#222226] bg-[#0B0B0C] px-4 py-2.5 divide-y divide-[#222226]/50">
+                    <div className="border-t border-[#22262F] bg-[#0A0B0E] px-4 py-2.5 divide-y divide-[#22262F]/50">
                       {cat.paths.map((p) => (
                         <div key={p.path} className="py-1.5 flex items-center justify-between gap-4 text-xs">
                           <div className="min-w-0">
-                            <div className="text-[#F4F4F5]">{p.label}</div>
-                            <div className="text-[10px] font-telemetry text-[#5A5A64] truncate">
+                            <div className="text-[#F3F4F6]">{p.label}</div>
+                            <div className="text-[10px] font-telemetry text-[#565D6D] truncate">
                               {p.path}
                             </div>
                           </div>
                           <div className="font-telemetry text-right shrink-0 text-[11px]">
-                            <span className="text-[#F4F4F5]">{formatBytes(p.bytes)}</span>
-                            <span className="text-[#5A5A64] ml-2">({p.files})</span>
+                            <span className="text-[#F3F4F6]">{formatBytes(p.bytes)}</span>
+                            <span className="text-[#565D6D] ml-2">({p.files})</span>
                           </div>
                         </div>
                       ))}
@@ -347,31 +347,31 @@ export const Cleaner: React.FC<CleanerProps> = ({ tier, onOpenProModal, onNotify
         </>
       ) : (
         /* Aba Inicialização do Windows */
-        <div className="bg-[#111113] border border-[#222226] rounded-lg overflow-hidden">
-          <div className="p-3 border-b border-[#222226] bg-[#0B0B0C]/60">
+        <div className="bg-[#111317] border border-[#22262F] rounded-md overflow-hidden">
+          <div className="p-3 border-b border-[#22262F] bg-[#0A0B0E]/60">
             <input
               type="text"
               value={startupQuery}
               onChange={(e) => setStartupQuery(e.target.value)}
               placeholder="Buscar programa na inicialização..."
-              className="w-full px-3 py-1.5 rounded bg-[#161619] border border-[#222226] text-xs text-[#F4F4F5] placeholder-[#5A5A64] focus:outline-none focus:border-[#FF5500]"
+              className="w-full px-3 py-1.5 rounded bg-[#181B20] border border-[#22262F] text-xs text-[#F3F4F6] placeholder-[#565D6D] focus:outline-none focus:border-[#10B981]"
             />
           </div>
 
-          <div className="divide-y divide-[#222226]">
+          <div className="divide-y divide-[#22262F]">
             {filteredStartups.map((item) => (
               <div
                 key={item.id}
-                className="px-4 py-3 flex items-center justify-between gap-4 hover:bg-[#161619]/40"
+                className="px-4 py-3 flex items-center justify-between gap-4 hover:bg-[#181B20]/40"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-[13px] font-medium text-[#F4F4F5]">{item.name}</span>
-                    <span className="px-1.5 py-0.5 rounded text-[10px] font-telemetry bg-[#0B0B0C] border border-[#222226] text-[#5A5A64]">
+                    <span className="text-[13px] font-medium text-[#F3F4F6]">{item.name}</span>
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-telemetry bg-[#0A0B0E] border border-[#22262F] text-[#565D6D]">
                       {item.hive}
                     </span>
                   </div>
-                  <div className="text-[11px] font-telemetry text-[#5A5A64] truncate mt-0.5">
+                  <div className="text-[11px] font-telemetry text-[#565D6D] truncate mt-0.5">
                     {item.command}
                   </div>
                 </div>
@@ -382,7 +382,7 @@ export const Cleaner: React.FC<CleanerProps> = ({ tier, onOpenProModal, onNotify
                   className={`px-3 py-1 rounded text-[11px] font-telemetry border shrink-0 transition-colors ${
                     item.enabled
                       ? 'bg-[#10B981]/10 text-[#10B981] border-[#10B981]/30 hover:border-[#EF4444] hover:text-[#EF4444]'
-                      : 'bg-[#161619] text-[#94949E] border-[#222226] hover:border-[#10B981] hover:text-[#10B981]'
+                      : 'bg-[#181B20] text-[#8B92A0] border-[#22262F] hover:border-[#10B981] hover:text-[#10B981]'
                   }`}
                 >
                   {busyStartupId === item.id
@@ -394,7 +394,7 @@ export const Cleaner: React.FC<CleanerProps> = ({ tier, onOpenProModal, onNotify
               </div>
             ))}
             {filteredStartups.length === 0 && (
-              <div className="px-4 py-6 text-center text-xs text-[#5A5A64]">
+              <div className="px-4 py-6 text-center text-xs text-[#565D6D]">
                 Nenhum programa encontrado nas chaves de inicialização.
               </div>
             )}

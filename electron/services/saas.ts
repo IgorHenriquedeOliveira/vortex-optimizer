@@ -1,8 +1,6 @@
 import { app } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import os from 'node:os';
-import { machineIdSync } from 'node-machine-id';
 import type {
   AutoDetectGameEntry,
   BenchmarkRun,
@@ -12,6 +10,13 @@ import type {
   SaasTier,
   TweakHistoryEntry,
 } from '../../src/types/vortex';
+import {
+  getDeviceId,
+  issueSignedLicenseToken,
+  loadVerifiedLicenseToken,
+  revokeSignedLicenseToken,
+  validateLicenseWithProvider,
+} from './licenseGuard';
 
 interface PersistedStore {
   saas: SaasState;
@@ -88,12 +93,7 @@ const DEFAULT_PROFILES: OptimizationProfile[] = [
 ];
 
 function getHardwareFingerprint(): string {
-  try {
-    const id = machineIdSync(true);
-    return id.slice(0, 16).toUpperCase();
-  } catch {
-    return Buffer.from(os.hostname()).toString('hex').slice(0, 16).toUpperCase();
-  }
+  return getDeviceId();
 }
 
 const DEFAULT_AUTO_GAMES: AutoDetectGameEntry[] = [
@@ -160,6 +160,31 @@ export async function initSaasStore(hardwareBadge: string): Promise<void> {
   } catch {
     // first launch
   }
+  const verifiedToken = await loadVerifiedLicenseToken();
+  if (verifiedToken) {
+    const graceRemainingDays = Math.max(
+      0,
+      Math.ceil((verifiedToken.offlineGraceUntil - Date.now()) / (24 * 60 * 60 * 1000))
+    );
+    store.saas = {
+      ...store.saas,
+      tier: 'PRO',
+      userEmail: verifiedToken.email || store.saas.userEmail,
+      licenseKeyMasked: verifiedToken.licenseKeyMasked,
+      cloudSyncEnabled: true,
+      devPreviewSimulated: false,
+      licenseProvider: verifiedToken.provider,
+      offlineGraceUntil: verifiedToken.offlineGraceUntil,
+      offlineGraceDaysRemaining: graceRemainingDays,
+    };
+  } else if (!store.saas.devPreviewSimulated) {
+    store.saas.tier = 'FREE';
+    store.saas.licenseKeyMasked = null;
+    store.saas.cloudSyncEnabled = false;
+    store.saas.offlineGraceUntil = null;
+    store.saas.offlineGraceDaysRemaining = undefined;
+  }
+
   store.saas.hardwareProfileBadge = hardwareBadge;
   store.saas.machineFingerprint = getHardwareFingerprint();
   await persistStore();
@@ -188,38 +213,50 @@ export async function activateProLicense(
   licenseKey: string,
   email?: string
 ): Promise<CommandResult<SaasState>> {
-  const cleaned = licenseKey.trim().toUpperCase();
-  const validFormat =
-    /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(cleaned) ||
-    cleaned === 'VORTEX-PRO-2026';
-  if (!validFormat) {
+  const deviceId = getHardwareFingerprint();
+  const validation = await validateLicenseWithProvider(licenseKey, deviceId, email);
+  if (!validation.valid) {
     return {
       ok: false,
-      error: 'Formato de chave inválido. Utilize XXXX-XXXX-XXXX-XXXX (ou VORTEX-PRO-2026).',
+      error: validation.error || 'Chave de licença inválida. Utilize XXXX-XXXX-XXXX-XXXX.',
     };
   }
 
-  const masked = `${cleaned.slice(0, 9)}••••-${cleaned.slice(-4)}`;
+  const finalEmail = validation.email?.trim() || email?.trim() || store.saas.userEmail;
+  const token = await issueSignedLicenseToken({
+    licenseKey,
+    email: finalEmail,
+    provider: validation.provider,
+  });
+
   store.saas = {
     ...store.saas,
     tier: 'PRO',
-    licenseKeyMasked: masked,
-    userEmail: email?.trim() || store.saas.userEmail,
+    licenseKeyMasked: token.licenseKeyMasked,
+    userEmail: finalEmail,
+    machineFingerprint: deviceId,
     cloudSyncEnabled: true,
     lastCloudSyncAt: Date.now(),
     devPreviewSimulated: false,
+    licenseProvider: token.provider,
+    offlineGraceUntil: token.offlineGraceUntil,
+    offlineGraceDaysRemaining: 14,
   };
   await persistStore();
   return { ok: true, data: getSaasState() };
 }
 
 export async function deactivateToFree(): Promise<SaasState> {
+  await revokeSignedLicenseToken();
   store.saas = {
     ...store.saas,
     tier: 'FREE',
     licenseKeyMasked: null,
     cloudSyncEnabled: false,
     devPreviewSimulated: false,
+    licenseProvider: undefined,
+    offlineGraceUntil: null,
+    offlineGraceDaysRemaining: undefined,
   };
   await persistStore();
   return getSaasState();

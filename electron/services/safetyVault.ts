@@ -28,10 +28,15 @@ const REGISTRY_BACKUP_KEYS: { alias: string; key: string }[] = [
   { alias: 'filesystem_ntfs', key: 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\FileSystem' },
 ];
 
-const TRACKED_SERVICES = ['SysMain', 'DiagTrack', 'WSearch', 'MapsBroker'];
+const TRACKED_SERVICES = ['SysMain', 'DiagTrack', 'WSearch', 'MapsBroker'] as const;
 
-function getBackupsDir(): string {
-  return path.join(app.getPath('userData'), 'safety-backups');
+function sanitizeLabelForPowerShell(raw: string): string {
+  return raw.replace(/[^a-zA-Z0-9À-ÿ _().-]/g, '').slice(0, 64).trim() || 'Snapshot Manual';
+}
+
+/** Diretório de snapshots .reg em %APPDATA%/vortex-optimizer/backups/. */
+export function getBackupsDir(): string {
+  return path.join(app.getPath('userData'), 'backups');
 }
 
 function getMetadataPath(): string {
@@ -43,14 +48,17 @@ async function ensureBackupsDir(): Promise<void> {
 }
 
 async function captureServiceStartTypes(): Promise<Record<string, string>> {
-  const res = await runPowerShell(`
+  const res = await runPowerShell(
+    `
 $map = @{}
 foreach ($name in @('SysMain','DiagTrack','WSearch','MapsBroker')) {
   $svc = Get-Service -Name $name -ErrorAction SilentlyContinue
   if ($svc) { $map[$name] = [string]$svc.StartType }
 }
 $map | ConvertTo-Json -Compress
-`, 4000);
+`,
+    4000
+  );
   if (!res.ok || !res.stdout) return {};
   try {
     return JSON.parse(res.stdout) as Record<string, string>;
@@ -89,13 +97,14 @@ export async function createSafetySnapshot(
   triggerRestorePoint = true
 ): Promise<CommandResult<BackupSnapshot>> {
   await ensureBackupsDir();
-  const id = `snap-${Date.now()}`;
+  const safeLabel = sanitizeLabelForPowerShell(label);
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const id = `snap-${stamp}-${Date.now()}`;
   const snapFolder = path.join(getBackupsDir(), id);
   await fs.mkdir(snapFolder, { recursive: true });
 
   const regFiles: string[] = [];
   let totalSizeBytes = 0;
-
   const [serviceStates] = await Promise.all([captureServiceStartTypes()]);
 
   for (const item of REGISTRY_BACKUP_KEYS) {
@@ -107,7 +116,7 @@ export async function createSafetySnapshot(
         const stat = await fs.stat(outFile);
         totalSizeBytes += stat.size;
       } catch {
-        // ignore stat failure
+        // ignora falha de leitura de tamanho
       }
     }
   }
@@ -117,22 +126,23 @@ export async function createSafetySnapshot(
 
   if (triggerRestorePoint) {
     const rpRes = await runElevatedPowerShell(
-      `Checkpoint-Computer -Description "VORTEX Ponto de Segurança (${label.replace(/"/g, '')})" -RestorePointType "MODIFY_SETTINGS" -ErrorAction Stop`
+      `Checkpoint-Computer -Description 'VORTEX Ponto de Seguranca (${safeLabel})' -RestorePointType 'MODIFY_SETTINGS' -ErrorAction Stop`
     );
     if (rpRes.ok) {
       restorePointTriggered = true;
       restorePointMessage = 'Ponto de Restauração do Windows criado com sucesso.';
     } else {
-      restorePointMessage = rpRes.stderr.includes('1058') || rpRes.stderr.includes('disabled')
-        ? 'Proteção do Sistema desativada em C: — snapshot .reg salvo localmente.'
-        : 'Ponto de restauração ignorado pelo Windows (limite 24h); snapshot .reg salvo localmente.';
+      restorePointMessage =
+        rpRes.stderr.includes('1058') || rpRes.stderr.includes('disabled')
+          ? 'Proteção do Sistema desativada em C: — snapshot .reg salvo localmente.'
+          : 'Ponto de restauração ignorado pelo Windows (limite 24h); snapshot .reg salvo localmente.';
     }
   }
 
   const snapshot: BackupSnapshot = {
     id,
     createdAt: Date.now(),
-    label,
+    label: safeLabel,
     regFiles,
     serviceStates,
     restorePointTriggered,
@@ -166,8 +176,14 @@ export async function restoreWindowsDefaults(
     return { ok: false, error: 'Snapshot de restauração não encontrado.' };
   }
 
-  const importCmds = target.regFiles
-    .map((file) => `reg.exe import "${file}"`)
+  const backupsRoot = path.resolve(getBackupsDir());
+  const verifiedFiles = target.regFiles.filter((file) => {
+    const resolved = path.resolve(file);
+    return resolved.startsWith(backupsRoot) && resolved.endsWith('.reg');
+  });
+
+  const importCmds = verifiedFiles
+    .map((file) => `reg.exe import '${file.replace(/'/g, "''")}'`)
     .join('\n');
 
   const svcRestores = TRACKED_SERVICES.map((svc) => {
@@ -201,8 +217,8 @@ Get-NetAdapter | Where-Object { $_.Status -eq 'Up' -and -not $_.Virtual -and $_.
   return {
     ok: true,
     data: {
-      restoredFiles: target.regFiles.length,
-      message: `${target.regFiles.length} hives .reg e serviços restaurados de "${target.label}".`,
+      restoredFiles: verifiedFiles.length,
+      message: `${verifiedFiles.length} arquivos .reg e serviços restaurados de "${target.label}".`,
     },
   };
 }

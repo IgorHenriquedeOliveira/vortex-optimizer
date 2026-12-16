@@ -331,11 +331,10 @@ function registerDemoVideoIpc() {
   ]);
 }
 
-async function clickSidebar(win, label) {
+async function clickSidebar(win, id) {
   await win.webContents.executeJavaScript(`
     (() => {
-      const btns = Array.from(document.querySelectorAll('aside button'));
-      const target = btns.find(b => b.textContent && b.textContent.includes(${JSON.stringify(label)}));
+      const target = document.querySelector('aside button[data-module-id="' + ${JSON.stringify(id)} + '"]');
       if (target) target.click();
     })();
   `);
@@ -395,7 +394,7 @@ app.whenReady().then(async () => {
 
   // 2. Otimizações: Universal -> Windows 11 & USB/BCD
   console.log('[Video] Cena 2: Otimizações de Kernel...');
-  await clickSidebar(win, 'Otimizações');
+  await clickSidebar(win, 'optimizer');
   await sleep(350);
   await captureFrames(12, 110);
   await clickButtonText(win, 'Windows 11');
@@ -404,19 +403,19 @@ app.whenReady().then(async () => {
 
   // 3. Input Lag & Rede: Timer 0.5ms, MSI Mode, DNS Ping
   console.log('[Video] Cena 3: Input Lag & Rede...');
-  await clickSidebar(win, 'Input Lag & Rede');
+  await clickSidebar(win, 'inputlag');
   await sleep(350);
   await captureFrames(16, 110);
 
   // 4. Limpeza & Boot: Shader Cache da GPU
   console.log('[Video] Cena 4: Limpeza Profunda...');
-  await clickSidebar(win, 'Limpeza & Boot');
+  await clickSidebar(win, 'cleaner');
   await sleep(350);
   await captureFrames(14, 110);
 
   // 5. Raio-X & Testes: Polling Rate interativo + Antes vs Depois
   console.log('[Video] Cena 5: Raio-X & Polling Rate...');
-  await clickSidebar(win, 'Raio-X & Testes');
+  await clickSidebar(win, 'benchmarks');
   await sleep(350);
   await captureFrames(8, 100);
 

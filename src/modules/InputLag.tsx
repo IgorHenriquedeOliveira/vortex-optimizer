@@ -167,10 +167,10 @@ export const InputLag: React.FC<InputLagProps> = ({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-base font-semibold text-[#F4F4F5] tracking-[-0.015em]">
+          <h1 className="text-base font-semibold text-[#F3F4F6] tracking-[-0.015em]">
             Input Lag & Rede
           </h1>
-          <p className="text-xs text-[#94949E]">
+          <p className="text-xs text-[#8B92A0]">
             Resolução de timer, curva linear do mouse, interrupções MSI, Nagle TCP e autoexec seguro
           </p>
         </div>
@@ -178,7 +178,7 @@ export const InputLag: React.FC<InputLagProps> = ({
         <button
           onClick={loadLabData}
           disabled={loadingNet}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[#161619] border border-[#222226] text-xs text-[#F4F4F5] hover:border-[#5A5A64]"
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[#181B20] border border-[#22262F] text-xs text-[#F3F4F6] hover:border-[#565D6D]"
         >
           <RefreshCw
             className={`w-3.5 h-3.5 text-[#3B82F6] ${loadingNet ? 'animate-spin' : ''}`}
@@ -189,9 +189,9 @@ export const InputLag: React.FC<InputLagProps> = ({
       </div>
 
       {/* Precisão de Input */}
-      <section className="bg-[#111113] border border-[#222226] rounded-lg overflow-hidden">
-        <div className="px-4 py-2.5 bg-[#0B0B0C]/60 border-b border-[#222226] flex items-center gap-2 text-xs font-medium text-[#94949E]">
-          <Crosshair className="w-3.5 h-3.5 text-[#5A5A64]" strokeWidth={1.5} />
+      <section className="bg-[#111317] border border-[#22262F] rounded-md overflow-hidden">
+        <div className="px-4 py-2.5 bg-[#0A0B0E]/60 border-b border-[#22262F] flex items-center gap-2 text-xs font-medium text-[#8B92A0]">
+          <Crosshair className="w-3.5 h-3.5 text-[#565D6D]" strokeWidth={1.5} />
           <span>Periféricos & Timer do Kernel</span>
         </div>
         {inputTweaks.map((tweak) => (
@@ -206,28 +206,28 @@ export const InputLag: React.FC<InputLagProps> = ({
       </section>
 
       {/* Modo MSI */}
-      <section className="bg-[#111113] border border-[#222226] rounded-lg overflow-hidden">
-        <div className="px-4 py-2.5 bg-[#0B0B0C]/60 border-b border-[#222226] flex items-center gap-2 text-xs font-medium text-[#94949E]">
-          <Cpu className="w-3.5 h-3.5 text-[#5A5A64]" strokeWidth={1.5} />
+      <section className="bg-[#111317] border border-[#22262F] rounded-md overflow-hidden">
+        <div className="px-4 py-2.5 bg-[#0A0B0E]/60 border-b border-[#22262F] flex items-center gap-2 text-xs font-medium text-[#8B92A0]">
+          <Cpu className="w-3.5 h-3.5 text-[#565D6D]" strokeWidth={1.5} />
           <span>Modo MSI (GPU / Controladoras USB)</span>
           {tier !== 'PRO' && (
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#FF5500]/10 text-[#FF5500] border border-[#FF5500]/30">
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#F59E0B]/10 text-[#F59E0B] border border-[#F59E0B]/30">
               <Lock className="w-2.5 h-2.5" strokeWidth={1.5} /> PRO
             </span>
           )}
         </div>
 
-        <div className="divide-y divide-[#222226]">
+        <div className="divide-y divide-[#22262F]">
           {msiDevices.map((dev) => (
             <div key={dev.pnpDeviceId} className="px-4 py-3 flex items-center justify-between gap-4">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="px-1.5 py-0.5 rounded text-[10px] font-telemetry bg-[#0B0B0C] border border-[#222226] text-[#3B82F6]">
+                  <span className="px-1.5 py-0.5 rounded text-[10px] font-telemetry bg-[#0A0B0E] border border-[#22262F] text-[#3B82F6]">
                     {dev.deviceType}
                   </span>
-                  <span className="text-[13px] font-medium text-[#F4F4F5] truncate">{dev.name}</span>
+                  <span className="text-[13px] font-medium text-[#F3F4F6] truncate">{dev.name}</span>
                 </div>
-                <div className="text-[11px] font-telemetry text-[#5A5A64] truncate mt-0.5">
+                <div className="text-[11px] font-telemetry text-[#565D6D] truncate mt-0.5">
                   {dev.pnpDeviceId}
                 </div>
               </div>
@@ -238,7 +238,7 @@ export const InputLag: React.FC<InputLagProps> = ({
                 className={`px-3 py-1 rounded text-[11px] font-telemetry border shrink-0 transition-colors ${
                   dev.msiSupported
                     ? 'bg-[#10B981]/10 text-[#10B981] border-[#10B981]/30'
-                    : 'bg-[#161619] text-[#FF5500] border-[#222226] hover:border-[#FF5500]'
+                    : 'bg-[#181B20] text-[#10B981] border-[#22262F] hover:border-[#10B981]'
                 }`}
               >
                 {busyMsiId === dev.pnpDeviceId
@@ -250,7 +250,7 @@ export const InputLag: React.FC<InputLagProps> = ({
             </div>
           ))}
           {msiDevices.length === 0 && (
-            <div className="px-4 py-5 text-xs text-[#5A5A64] text-center">
+            <div className="px-4 py-5 text-xs text-[#565D6D] text-center">
               {loadingNet ? 'Enumerando dispositivos PCIe...' : 'Nenhum dispositivo PCIe GPU ou USB xHCI detectado.'}
             </div>
           )}
@@ -259,28 +259,28 @@ export const InputLag: React.FC<InputLagProps> = ({
 
       {/* Rede: Nagle + DNS */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <section className="bg-[#111113] border border-[#222226] rounded-lg overflow-hidden">
-          <div className="px-4 py-2.5 bg-[#0B0B0C]/60 border-b border-[#222226] flex items-center gap-2 text-xs font-medium text-[#94949E]">
-            <Network className="w-3.5 h-3.5 text-[#5A5A64]" strokeWidth={1.5} />
+        <section className="bg-[#111317] border border-[#22262F] rounded-md overflow-hidden">
+          <div className="px-4 py-2.5 bg-[#0A0B0E]/60 border-b border-[#22262F] flex items-center gap-2 text-xs font-medium text-[#8B92A0]">
+            <Network className="w-3.5 h-3.5 text-[#565D6D]" strokeWidth={1.5} />
             <span>Otimização TCP/IP (Algoritmo de Nagle)</span>
             {tier !== 'PRO' && (
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#FF5500]/10 text-[#FF5500] border border-[#FF5500]/30">
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#F59E0B]/10 text-[#F59E0B] border border-[#F59E0B]/30">
                 <Lock className="w-2.5 h-2.5" strokeWidth={1.5} /> PRO
               </span>
             )}
           </div>
 
-          <div className="divide-y divide-[#222226]">
+          <div className="divide-y divide-[#22262F]">
             {adapters.map((adapter) => (
               <div
                 key={adapter.interfaceGuid}
                 className="px-4 py-3 flex items-center justify-between gap-3"
               >
                 <div className="min-w-0">
-                  <div className="text-[13px] font-medium text-[#F4F4F5] truncate">
+                  <div className="text-[13px] font-medium text-[#F3F4F6] truncate">
                     {adapter.description}
                   </div>
-                  <div className="text-[11px] font-telemetry text-[#5A5A64] mt-0.5">
+                  <div className="text-[11px] font-telemetry text-[#565D6D] mt-0.5">
                     IPv4: {adapter.ipAddress} • TCPNoDelay {adapter.nagleDisabled ? '= 1' : 'Padrão'}
                   </div>
                 </div>
@@ -290,7 +290,7 @@ export const InputLag: React.FC<InputLagProps> = ({
                   className={`px-3 py-1 rounded text-[11px] font-telemetry border shrink-0 transition-colors ${
                     adapter.nagleDisabled
                       ? 'bg-[#10B981]/10 text-[#10B981] border-[#10B981]/30'
-                      : 'bg-[#161619] text-[#94949E] border-[#222226] hover:text-[#F4F4F5]'
+                      : 'bg-[#181B20] text-[#8B92A0] border-[#22262F] hover:text-[#F3F4F6]'
                   }`}
                 >
                   {busyGuid === adapter.interfaceGuid
@@ -302,20 +302,20 @@ export const InputLag: React.FC<InputLagProps> = ({
               </div>
             ))}
             {adapters.length === 0 && (
-              <div className="px-4 py-6 text-xs text-[#5A5A64] text-center">
+              <div className="px-4 py-6 text-xs text-[#565D6D] text-center">
                 Nenhum adaptador de rede ativo encontrado.
               </div>
             )}
           </div>
         </section>
 
-        <section className="bg-[#111113] border border-[#222226] rounded-lg overflow-hidden">
-          <div className="px-4 py-2.5 bg-[#0B0B0C]/60 border-b border-[#222226] flex items-center justify-between">
-            <span className="text-xs font-medium text-[#94949E]">Seletor de DNS Gamer (Ping ao Vivo)</span>
+        <section className="bg-[#111317] border border-[#22262F] rounded-md overflow-hidden">
+          <div className="px-4 py-2.5 bg-[#0A0B0E]/60 border-b border-[#22262F] flex items-center justify-between">
+            <span className="text-xs font-medium text-[#8B92A0]">Seletor de DNS Gamer (Ping ao Vivo)</span>
             <button
               onClick={handleResetDns}
               disabled={loadingNet}
-              className="flex items-center gap-1 px-2 py-0.5 rounded text-[11px] bg-[#161619] border border-[#222226] text-[#94949E] hover:text-[#F4F4F5]"
+              className="flex items-center gap-1 px-2 py-0.5 rounded text-[11px] bg-[#181B20] border border-[#22262F] text-[#8B92A0] hover:text-[#F3F4F6]"
             >
               <RotateCcw className="w-3 h-3" strokeWidth={1.5} />
               <span>Restaurar DHCP</span>
@@ -323,7 +323,7 @@ export const InputLag: React.FC<InputLagProps> = ({
           </div>
 
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#0B0B0C] text-[#5A5A64] text-[10px] uppercase border-b border-[#222226]">
+            <thead className="bg-[#0A0B0E] text-[#565D6D] text-[10px] uppercase border-b border-[#22262F]">
               <tr>
                 <th className="px-4 py-2 font-medium">Provedor</th>
                 <th className="px-4 py-2 font-medium">Endereços</th>
@@ -331,10 +331,10 @@ export const InputLag: React.FC<InputLagProps> = ({
                 <th className="px-4 py-2 font-medium text-right">Ação</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#222226]">
+            <tbody className="divide-y divide-[#22262F]">
               {dnsList.map((dns) => (
-                <tr key={dns.id} className="hover:bg-[#161619]/40">
-                  <td className="px-4 py-2.5 font-medium text-[#F4F4F5]">
+                <tr key={dns.id} className="hover:bg-[#181B20]/40">
+                  <td className="px-4 py-2.5 font-medium text-[#F3F4F6]">
                     <div className="flex items-center gap-1.5">
                       <span>{dns.name}</span>
                       {dns.active && (
@@ -342,7 +342,7 @@ export const InputLag: React.FC<InputLagProps> = ({
                       )}
                     </div>
                   </td>
-                  <td className="px-4 py-2.5 font-telemetry text-[#94949E]">
+                  <td className="px-4 py-2.5 font-telemetry text-[#8B92A0]">
                     {dns.primary} / {dns.secondary}
                   </td>
                   <td
@@ -362,7 +362,7 @@ export const InputLag: React.FC<InputLagProps> = ({
                     <button
                       onClick={() => handleApplyDns(dns)}
                       disabled={loadingNet || dns.active}
-                      className="px-2.5 py-1 rounded text-[11px] font-medium bg-[#161619] border border-[#222226] text-[#F4F4F5] hover:border-[#FF5500]/50 disabled:opacity-40"
+                      className="px-2.5 py-1 rounded text-[11px] font-medium bg-[#181B20] border border-[#22262F] text-[#F3F4F6] hover:border-[#10B981]/50 disabled:opacity-40"
                     >
                       {dns.active ? 'Ativo' : 'Aplicar'}
                     </button>
@@ -375,11 +375,11 @@ export const InputLag: React.FC<InputLagProps> = ({
       </div>
 
       {/* Gerador Seguro de autoexec.cfg & Launch Options (CS2 / Source 2) */}
-      <section className="bg-[#111113] border border-[#222226] rounded-lg overflow-hidden">
-        <div className="px-4 py-2.5 bg-[#0B0B0C]/60 border-b border-[#222226] flex flex-wrap items-center justify-between gap-2">
+      <section className="bg-[#111317] border border-[#22262F] rounded-md overflow-hidden">
+        <div className="px-4 py-2.5 bg-[#0A0B0E]/60 border-b border-[#22262F] flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <FileCode2 className="w-3.5 h-3.5 text-[#FF5500]" strokeWidth={1.5} />
-            <span className="text-xs font-medium text-[#F4F4F5]">
+            <FileCode2 className="w-3.5 h-3.5 text-[#10B981]" strokeWidth={1.5} />
+            <span className="text-xs font-medium text-[#F3F4F6]">
               Gerador Seguro de autoexec.cfg & Opções de Inicialização (CS2)
             </span>
             <span className="px-1.5 py-0.5 rounded text-[10px] font-telemetry bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/25">
@@ -393,14 +393,14 @@ export const InputLag: React.FC<InputLagProps> = ({
                 void navigator.clipboard.writeText(launchOpts);
                 onNotify('Opções de inicialização copiadas.');
               }}
-              className="flex items-center gap-1 px-2.5 py-1 rounded text-[11px] bg-[#161619] border border-[#222226] text-[#94949E] hover:text-[#F4F4F5]"
+              className="flex items-center gap-1 px-2.5 py-1 rounded text-[11px] bg-[#181B20] border border-[#22262F] text-[#8B92A0] hover:text-[#F3F4F6]"
             >
               <Copy className="w-3 h-3" strokeWidth={1.5} />
               <span>Copiar Launch Options</span>
             </button>
             <button
               onClick={handleSaveCfg}
-              className="flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-medium bg-[#FF5500] text-[#0B0B0C] hover:bg-[#FF661A]"
+              className="flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-medium bg-[#10B981] text-[#0A0B0E] hover:bg-[#34D399]"
             >
               <Save className="w-3 h-3" strokeWidth={1.5} />
               <span>Salvar autoexec.cfg</span>
@@ -412,36 +412,36 @@ export const InputLag: React.FC<InputLagProps> = ({
           <div className="space-y-3 text-xs">
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-[11px] text-[#94949E] mb-1">Perfil CS2</label>
+                <label className="block text-[11px] text-[#8B92A0] mb-1">Perfil CS2</label>
                 <select
                   value={csPreset}
                   onChange={(e) => setCsPreset(e.target.value as 'competitive' | 'balanced')}
-                  className="w-full px-2.5 py-1.5 rounded bg-[#161619] border border-[#222226] text-[#F4F4F5]"
+                  className="w-full px-2.5 py-1.5 rounded bg-[#181B20] border border-[#22262F] text-[#F3F4F6]"
                 >
                   <option value="competitive">Competitivo</option>
                   <option value="balanced">Equilibrado</option>
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] text-[#94949E] mb-1">Limite fps_max (0 = sem limite)</label>
+                <label className="block text-[11px] text-[#8B92A0] mb-1">Limite fps_max (0 = sem limite)</label>
                 <input
                   type="number"
                   min={0}
                   max={999}
                   value={maxFps}
                   onChange={(e) => setMaxFps(Number(e.target.value))}
-                  className="w-full px-2.5 py-1.5 rounded bg-[#161619] border border-[#222226] font-telemetry text-[#F4F4F5]"
+                  className="w-full px-2.5 py-1.5 rounded bg-[#181B20] border border-[#22262F] font-telemetry text-[#F3F4F6]"
                 />
               </div>
             </div>
 
-            <div className="space-y-2 pt-1 text-[#94949E]">
+            <div className="space-y-2 pt-1 text-[#8B92A0]">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={silencerOff}
                   onChange={(e) => setSilencerOff(e.target.checked)}
-                  className="accent-[#FF5500]"
+                  className="accent-[#10B981]"
                 />
                 <span>Impedir remoção acidental do silenciador (cl_silencer_mode 0)</span>
               </label>
@@ -450,7 +450,7 @@ export const InputLag: React.FC<InputLagProps> = ({
                   type="checkbox"
                   checked={followRecoil}
                   onChange={(e) => setFollowRecoil(e.target.checked)}
-                  className="accent-[#FF5500]"
+                  className="accent-[#10B981]"
                 />
                 <span>Mira segue o recuo (cl_crosshair_recoil)</span>
               </label>
@@ -459,19 +459,19 @@ export const InputLag: React.FC<InputLagProps> = ({
                   type="checkbox"
                   checked={hideHudTel}
                   onChange={(e) => setHideHudTel(e.target.checked)}
-                  className="accent-[#FF5500]"
+                  className="accent-[#10B981]"
                 />
                 <span>Ocultar telemetria de ping/frametime do HUD</span>
               </label>
             </div>
 
-            <div className="p-2.5 rounded bg-[#0B0B0C] border border-[#222226] text-[11px]">
-              <div className="text-[#5A5A64] mb-1">Opções de Inicialização Seguras (Steam):</div>
+            <div className="p-2.5 rounded bg-[#0A0B0E] border border-[#22262F] text-[11px]">
+              <div className="text-[#565D6D] mb-1">Opções de Inicialização Seguras (Steam):</div>
               <div className="font-telemetry text-[#10B981]">{launchOpts}</div>
             </div>
           </div>
 
-          <pre className="p-3 rounded bg-[#0B0B0C] border border-[#222226] font-telemetry text-[11px] text-[#94949E] overflow-x-auto max-h-48">
+          <pre className="p-3 rounded bg-[#0A0B0E] border border-[#22262F] font-telemetry text-[11px] text-[#8B92A0] overflow-x-auto max-h-48">
             {generatedCfg}
           </pre>
         </div>

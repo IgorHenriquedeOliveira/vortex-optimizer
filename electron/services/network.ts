@@ -6,7 +6,11 @@ import type {
 } from '../../src/types/vortex';
 import { runBinary, runElevatedPowerShell, runPowerShell } from './exec';
 import { getSaasState } from './saas';
-import { ensureBaselineSnapshot } from './safety';
+import { ensureBaselineSnapshot } from './safetyVault';
+
+const IPV4_REGEX = /^(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)$/;
+const GUID_REGEX = /^\{?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\}?$/;
+const HOST_REGEX = /^[a-zA-Z0-9][a-zA-Z0-9.-]{0,120}$/;
 
 const DNS_PROVIDERS: Omit<DnsProviderBenchmark, 'pingMs' | 'status' | 'active'>[] = [
   { id: 'cloudflare', name: 'Cloudflare', primary: '1.1.1.1', secondary: '1.0.0.1' },
@@ -62,12 +66,15 @@ export async function applyDnsConfiguration(
     return { ok: false, error: 'A troca automática de DNS requer o plano PRO.' };
   }
   await ensureBaselineSnapshot();
-  const safePrimary = primary.replace(/[^0-9.]/g, '');
-  const safeSecondary = secondary.replace(/[^0-9.]/g, '');
+  const cleanPrimary = primary.trim();
+  const cleanSecondary = secondary.trim();
+  if (!IPV4_REGEX.test(cleanPrimary) || !IPV4_REGEX.test(cleanSecondary)) {
+    return { ok: false, error: 'Endereço IPv4 de DNS inválido.' };
+  }
 
   const script = `
 Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | ForEach-Object {
-  Set-DnsClientServerAddress -InterfaceIndex $_.ifIndex -ServerAddresses @("${safePrimary}","${safeSecondary}") -ErrorAction Stop
+  Set-DnsClientServerAddress -InterfaceIndex $_.ifIndex -ServerAddresses @('${cleanPrimary}','${cleanSecondary}') -ErrorAction Stop
 }
 ipconfig /flushdns | Out-Null
 `;
@@ -140,13 +147,16 @@ export async function setNagleAlgorithmDisabled(
     return { ok: false, error: 'A remoção do algoritmo de Nagle (TCPNoDelay) requer o plano PRO.' };
   }
   await ensureBaselineSnapshot();
-  const safeGuid = interfaceGuid.replace(/[^a-fA-F0-9{}-]/g, '');
+  const cleanGuid = interfaceGuid.trim();
+  if (!GUID_REGEX.test(cleanGuid)) {
+    return { ok: false, error: 'GUID de adaptador de rede inválido.' };
+  }
   const val = disable ? 1 : 0;
 
   const script = `
-$iface = "HKLM\\SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters\\Interfaces\\${safeGuid}"
-reg.exe add "$iface" /v TCPNoDelay /t REG_DWORD /d ${val} /f | Out-Null
-reg.exe add "$iface" /v TcpAckFrequency /t REG_DWORD /d ${val} /f | Out-Null
+$iface = 'HKLM\\SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters\\Interfaces\\${cleanGuid}'
+reg.exe add $iface /v TCPNoDelay /t REG_DWORD /d ${val} /f | Out-Null
+reg.exe add $iface /v TcpAckFrequency /t REG_DWORD /d ${val} /f | Out-Null
 reg.exe add "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile" /v NetworkThrottlingIndex /t REG_DWORD /d ${disable ? '0xffffffff' : '10'} /f | Out-Null
 `;
   const res = await runElevatedPowerShell(script);
@@ -161,10 +171,13 @@ reg.exe add "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\
 }
 
 export async function probeHostPing(host: string, region: string): Promise<PingProbeResult> {
-  const safeHost = host.replace(/[^a-zA-Z0-9.-]/g, '');
-  const rttMs = await pingOnce(safeHost);
+  const trimmed = host.trim();
+  if (!HOST_REGEX.test(trimmed)) {
+    return { host: '', region, rttMs: null, lost: true, timestamp: Date.now() };
+  }
+  const rttMs = await pingOnce(trimmed);
   return {
-    host: safeHost,
+    host: trimmed,
     region,
     rttMs,
     lost: rttMs === null,

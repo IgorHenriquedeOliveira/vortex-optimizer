@@ -57,7 +57,7 @@ const MatrixSwitchCell: React.FC<{
   const risk = RISK_META[tweak.riskLevel ?? 'safe'];
 
   return (
-    <div className="rounded-md bg-[#161619]/70 border border-[#222226] hover:border-[#33333b] transition-colors">
+    <div className="rounded-md bg-[#181B20]/70 border border-[#22262F] hover:border-[#33333b] transition-colors">
       <div className="px-3 py-2.5 flex items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
           {/* Switch compacto 32x18px à esquerda estilo matriz densa moderna */}
@@ -68,17 +68,17 @@ const MatrixSwitchCell: React.FC<{
             aria-label={`Alternar ${tweak.title}`}
             className={`relative w-[32px] h-[18px] rounded-full border tactile-switch shrink-0 flex items-center ${
               locked
-                ? 'bg-[#0B0B0C] border-[#222226] cursor-pointer'
+                ? 'bg-[#0A0B0E] border-[#22262F] cursor-pointer'
                 : tweak.enabled
-                  ? 'bg-[#FF5500]/25 border-[#FF5500]'
-                  : 'bg-[#0B0B0C] border-[#222226] hover:border-[#5A5A64]'
+                  ? 'bg-[#10B981]/25 border-[#10B981]'
+                  : 'bg-[#0A0B0E] border-[#22262F] hover:border-[#565D6D]'
             } ${busy ? 'opacity-50 cursor-wait' : ''}`}
           >
             <span
               className={`w-[12px] h-[12px] rounded-full tactile-switch ${
                 tweak.enabled
-                  ? 'translate-x-[16px] bg-[#FF5500]'
-                  : 'translate-x-[2px] bg-[#94949E]'
+                  ? 'translate-x-[16px] bg-[#10B981]'
+                  : 'translate-x-[2px] bg-[#8B92A0]'
               }`}
             />
           </button>
@@ -89,11 +89,11 @@ const MatrixSwitchCell: React.FC<{
                 className={`w-1.5 h-1.5 rounded-full shrink-0 ${risk.dot}`}
                 title={`Nível de impacto: ${risk.label}`}
               />
-              <span className="text-[12.5px] font-medium text-[#F4F4F5] truncate">
+              <span className="text-[12.5px] font-medium text-[#F3F4F6] truncate">
                 {tweak.title}
               </span>
               {tweak.proOnly && (
-                <span className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded text-[9px] font-telemetry bg-[#FF5500]/10 text-[#FF5500] border border-[#FF5500]/30">
+                <span className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded text-[9px] font-telemetry bg-[#F59E0B]/10 text-[#F59E0B] border border-[#F59E0B]/30">
                   <Lock className="w-2.5 h-2.5" strokeWidth={1.5} /> PRO
                 </span>
               )}
@@ -103,14 +103,14 @@ const MatrixSwitchCell: React.FC<{
                 </span>
               )}
             </div>
-            <div className="text-[11px] text-[#94949E] truncate">{tweak.description}</div>
+            <div className="text-[11px] text-[#8B92A0] truncate">{tweak.description}</div>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
           <span
-            className={`hidden sm:inline font-telemetry text-[10px] px-1.5 py-0.5 rounded bg-[#0B0B0C] border border-[#222226] ${
-              tweak.enabled ? 'text-[#10B981]' : 'text-[#5A5A64]'
+            className={`hidden sm:inline font-telemetry text-[10px] px-1.5 py-0.5 rounded bg-[#0A0B0E] border border-[#22262F] ${
+              tweak.enabled ? 'text-[#10B981]' : 'text-[#565D6D]'
             }`}
           >
             {tweak.currentValueLabel}
@@ -120,7 +120,7 @@ const MatrixSwitchCell: React.FC<{
             onClick={() => setExpanded((v) => !v)}
             title="Ver comando e detalhes técnicos"
             className={`p-1 rounded transition-colors ${
-              expanded ? 'text-[#FF5500]' : 'text-[#5A5A64] hover:text-[#94949E]'
+              expanded ? 'text-[#10B981]' : 'text-[#565D6D] hover:text-[#8B92A0]'
             }`}
           >
             <HelpCircle className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -129,13 +129,13 @@ const MatrixSwitchCell: React.FC<{
       </div>
 
       {expanded && (
-        <div className="px-3 py-2 border-t border-[#222226] bg-[#0B0B0C] space-y-1 text-[11px]">
-          <div className="flex items-center justify-between gap-2 text-[#94949E]">
+        <div className="px-3 py-2 border-t border-[#22262F] bg-[#0A0B0E] space-y-1 text-[11px]">
+          <div className="flex items-center justify-between gap-2 text-[#8B92A0]">
             <span>{tweak.technicalNote}</span>
-            <span className="font-telemetry text-[10px] text-[#5A5A64]">Risco: {risk.label}</span>
+            <span className="font-telemetry text-[10px] text-[#565D6D]">Risco: {risk.label}</span>
           </div>
-          <div className="flex items-center gap-1.5 font-telemetry text-[10px] text-[#5A5A64] truncate">
-            <Terminal className="w-3 h-3 text-[#FF5500] shrink-0" strokeWidth={1.5} />
+          <div className="flex items-center gap-1.5 font-telemetry text-[10px] text-[#565D6D] truncate">
+            <Terminal className="w-3 h-3 text-[#10B981] shrink-0" strokeWidth={1.5} />
             <span className="truncate">{tweak.registryOrCommand}</span>
           </div>
         </div>
@@ -244,10 +244,10 @@ export const Optimizer: React.FC<OptimizerProps> = ({
       {/* Cabeçalho + Aviso Persistente de Reinicialização */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-base font-semibold text-[#F4F4F5] tracking-[-0.015em]">
+          <h1 className="text-base font-semibold text-[#F3F4F6] tracking-[-0.015em]">
             Matriz de Otimização & Sistema
           </h1>
-          <p className="text-xs text-[#94949E]">
+          <p className="text-xs text-[#8B92A0]">
             Ajustes de alto rendimento em 2 colunas com semáforo de risco e reversão completa
           </p>
         </div>
@@ -256,20 +256,20 @@ export const Optimizer: React.FC<OptimizerProps> = ({
           {needsRestartBanner && (
             <button
               onClick={handleRestartNow}
-              className="flex items-center gap-1.5 px-3 py-1 rounded bg-[#FF5500]/15 border border-[#FF5500]/45 text-xs font-medium text-[#FF5500] hover:bg-[#FF5500]/25"
+              className="flex items-center gap-1.5 px-3 py-1 rounded bg-[#10B981]/15 border border-[#10B981]/45 text-xs font-medium text-[#10B981] hover:bg-[#10B981]/25"
             >
               <RotateCw className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>Reinicie para aplicar alterações</span>
             </button>
           )}
-          <span className="px-2.5 py-1 rounded bg-[#111113] border border-[#222226] font-telemetry text-xs text-[#94949E]">
-            Ativos: <span className="text-[#FF5500]">{activeCount}/{tweaks.length}</span>
+          <span className="px-2.5 py-1 rounded bg-[#111317] border border-[#22262F] font-telemetry text-xs text-[#8B92A0]">
+            Ativos: <span className="text-[#10B981]">{activeCount}/{tweaks.length}</span>
           </span>
           <button
             onClick={onRefresh}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#161619] border border-[#222226] text-xs text-[#F4F4F5] hover:border-[#5A5A64]"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#181B20] border border-[#22262F] text-xs text-[#F3F4F6] hover:border-[#565D6D]"
           >
-            <RefreshCw className="w-3.5 h-3.5 text-[#94949E]" strokeWidth={1.5} />
+            <RefreshCw className="w-3.5 h-3.5 text-[#8B92A0]" strokeWidth={1.5} />
             <span>Reavaliar</span>
           </button>
         </div>
@@ -284,15 +284,15 @@ export const Optimizer: React.FC<OptimizerProps> = ({
           return (
             <div
               key={p.id}
-              className="bg-[#111113] border border-[#222226] rounded-lg p-3 flex items-center justify-between gap-3"
+              className="bg-[#111317] border border-[#22262F] rounded-md p-3 flex items-center justify-between gap-3"
             >
               <div className="min-w-0 space-y-0.5">
                 <div className="flex items-center gap-1.5">
-                  <Icon className="w-3.5 h-3.5 text-[#FF5500] shrink-0" strokeWidth={1.5} />
-                  <span className="text-xs font-semibold text-[#F4F4F5] truncate">{p.title}</span>
-                  {locked && <Lock className="w-3 h-3 text-[#FF5500]" strokeWidth={1.5} />}
+                  <Icon className="w-3.5 h-3.5 text-[#10B981] shrink-0" strokeWidth={1.5} />
+                  <span className="text-xs font-semibold text-[#F3F4F6] truncate">{p.title}</span>
+                  {locked && <Lock className="w-3 h-3 text-[#10B981]" strokeWidth={1.5} />}
                 </div>
-                <p className="text-[11px] text-[#94949E] truncate" title={p.desc}>
+                <p className="text-[11px] text-[#8B92A0] truncate" title={p.desc}>
                   {p.desc}
                 </p>
               </div>
@@ -301,8 +301,8 @@ export const Optimizer: React.FC<OptimizerProps> = ({
                 disabled={busyPreset !== null}
                 className={`px-3 py-1.5 rounded text-[11px] font-semibold shrink-0 border transition-colors ${
                   p.id === 'competitive'
-                    ? 'bg-[#FF5500] text-[#0B0B0C] border-[#FF5500] hover:bg-[#FF661A]'
-                    : 'bg-[#161619] text-[#F4F4F5] border-[#222226] hover:border-[#FF5500]/50'
+                    ? 'bg-[#10B981] text-[#0A0B0E] border-[#10B981] hover:bg-[#34D399]'
+                    : 'bg-[#181B20] text-[#F3F4F6] border-[#22262F] hover:border-[#10B981]/50'
                 } disabled:opacity-50`}
               >
                 {loading ? 'Aplicando...' : 'Aplicar'}
@@ -313,7 +313,7 @@ export const Optimizer: React.FC<OptimizerProps> = ({
       </div>
 
       {/* Navegação por Abas estilo Matriz Moderna */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222226] pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#22262F] pb-2">
         <div className="flex flex-wrap items-center gap-1">
           {[
             { id: 'universal' as const, label: 'Desempenho Universal' },
@@ -326,8 +326,8 @@ export const Optimizer: React.FC<OptimizerProps> = ({
               onClick={() => setActiveTab(tab.id)}
               className={`px-3 py-1.5 rounded text-xs font-medium border transition-colors ${
                 activeTab === tab.id
-                  ? 'bg-[#161619] text-[#F4F4F5] border-[#FF5500]/50'
-                  : 'text-[#94949E] border-transparent hover:text-[#F4F4F5]'
+                  ? 'bg-[#181B20] text-[#F3F4F6] border-[#10B981]/50'
+                  : 'text-[#8B92A0] border-transparent hover:text-[#F3F4F6]'
               }`}
             >
               {tab.label}
@@ -336,7 +336,7 @@ export const Optimizer: React.FC<OptimizerProps> = ({
         </div>
 
         {/* Legenda do Semáforo */}
-        <div className="flex items-center gap-3 text-[10px] text-[#94949E]">
+        <div className="flex items-center gap-3 text-[10px] text-[#8B92A0]">
           <span className="flex items-center gap-1">
             <span className="w-1.5 h-1.5 rounded-full bg-[#3B82F6]" /> Seguro
           </span>
@@ -355,13 +355,13 @@ export const Optimizer: React.FC<OptimizerProps> = ({
           {universalGroups.map((group) => (
             <section
               key={group.title}
-              className="bg-[#111113] border border-[#222226] rounded-lg p-3.5 space-y-2.5"
+              className="bg-[#111317] border border-[#22262F] rounded-md p-3.5 space-y-2.5"
             >
               <div className="flex items-center justify-between px-1">
-                <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#94949E]">
+                <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8B92A0]">
                   {group.title}
                 </h2>
-                <span className="font-telemetry text-[10px] text-[#5A5A64]">
+                <span className="font-telemetry text-[10px] text-[#565D6D]">
                   {group.items.filter((i) => i.enabled).length}/{group.items.length}
                 </span>
               </div>
@@ -383,12 +383,12 @@ export const Optimizer: React.FC<OptimizerProps> = ({
 
       {/* Aba 2: Windows 11, VBS/HVCI, USB & Limpeza de bcdedit */}
       {activeTab === 'win11' && (
-        <section className="bg-[#111113] border border-[#222226] rounded-lg p-4 space-y-3">
+        <section className="bg-[#111317] border border-[#22262F] rounded-md p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-[#94949E]">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-[#8B92A0]">
               Windows 11, VBS/HVCI, USB Polling & Timer TSC
             </h2>
-            <span className="font-telemetry text-[10px] text-[#5A5A64]">
+            <span className="font-telemetry text-[10px] text-[#565D6D]">
               {win11Tweaks.filter((i) => i.enabled).length}/{win11Tweaks.length} ativos
             </span>
           </div>
@@ -409,8 +409,8 @@ export const Optimizer: React.FC<OptimizerProps> = ({
       {/* Aba 3: Apps UWP com Remoção & Restauração */}
       {activeTab === 'uwp' && (
         <div className="space-y-4">
-          <div className="bg-[#111113] border border-[#222226] rounded-lg p-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div className="text-xs text-[#94949E]">
+          <div className="bg-[#111317] border border-[#22262F] rounded-md p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs text-[#8B92A0]">
               Remova aplicativos nativos pré-instalados do Windows sem quebrar a Microsoft Store. Itens removidos ficam disponíveis para restauração abaixo.
             </div>
             <button
@@ -424,7 +424,7 @@ export const Optimizer: React.FC<OptimizerProps> = ({
                 }
               }}
               disabled={busyUwp !== null || loadingExtras}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#FF5500] text-[#0B0B0C] text-xs font-semibold hover:bg-[#FF661A] disabled:opacity-50"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#10B981] text-[#0A0B0E] text-xs font-semibold hover:bg-[#34D399] disabled:opacity-50"
             >
               <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>{busyUwp === '__REC__' ? 'Removendo...' : 'Remover Recomendados'}</span>
@@ -435,20 +435,20 @@ export const Optimizer: React.FC<OptimizerProps> = ({
             {uwpApps.map((appItem) => (
               <div
                 key={appItem.id}
-                className="bg-[#111113] border border-[#222226] rounded-lg p-3.5 flex items-center justify-between gap-3"
+                className="bg-[#111317] border border-[#22262F] rounded-md p-3.5 flex items-center justify-between gap-3"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-[13px] font-medium text-[#F4F4F5] truncate">
+                    <span className="text-[13px] font-medium text-[#F3F4F6] truncate">
                       {appItem.displayName}
                     </span>
                     {appItem.recommendedRemove && appItem.installed && (
-                      <span className="px-1.5 py-0.5 rounded text-[9px] font-telemetry bg-[#FF5500]/10 text-[#FF5500] border border-[#FF5500]/25">
+                      <span className="px-1.5 py-0.5 rounded text-[9px] font-telemetry bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/25">
                         RECOMENDADO
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-[#94949E] truncate">{appItem.description}</p>
+                  <p className="text-[11px] text-[#8B92A0] truncate">{appItem.description}</p>
                 </div>
 
                 {appItem.installed ? (
@@ -465,7 +465,7 @@ export const Optimizer: React.FC<OptimizerProps> = ({
                       }
                     }}
                     disabled={busyUwp === appItem.packageName}
-                    className="px-2.5 py-1 rounded text-[11px] font-medium bg-[#161619] border border-[#222226] text-[#EF4444] hover:border-[#EF4444]/60 shrink-0"
+                    className="px-2.5 py-1 rounded text-[11px] font-medium bg-[#181B20] border border-[#22262F] text-[#EF4444] hover:border-[#EF4444]/60 shrink-0"
                   >
                     {busyUwp === appItem.packageName ? '...' : 'Remover'}
                   </button>
@@ -483,7 +483,7 @@ export const Optimizer: React.FC<OptimizerProps> = ({
                       }
                     }}
                     disabled={busyUwp === appItem.packageName}
-                    className="px-2.5 py-1 rounded text-[11px] font-medium bg-[#161619] border border-[#10B981]/30 text-[#10B981] hover:bg-[#10B981]/10 shrink-0"
+                    className="px-2.5 py-1 rounded text-[11px] font-medium bg-[#181B20] border border-[#10B981]/30 text-[#10B981] hover:bg-[#10B981]/10 shrink-0"
                   >
                     {busyUwp === appItem.packageName ? '...' : 'Restaurar'}
                   </button>
@@ -491,7 +491,7 @@ export const Optimizer: React.FC<OptimizerProps> = ({
               </div>
             ))}
             {loadingExtras && uwpApps.length === 0 && (
-              <div className="col-span-2 p-6 text-center text-xs text-[#94949E]">
+              <div className="col-span-2 p-6 text-center text-xs text-[#8B92A0]">
                 Consultando pacotes Appx instalados no Windows...
               </div>
             )}
@@ -501,18 +501,18 @@ export const Optimizer: React.FC<OptimizerProps> = ({
 
       {/* Aba 4: Runtimes Essenciais via winget */}
       {activeTab === 'runtimes' && (
-        <div className="bg-[#111113] border border-[#222226] rounded-lg divide-y divide-[#222226] overflow-hidden">
+        <div className="bg-[#111317] border border-[#22262F] rounded-md divide-y divide-[#22262F] overflow-hidden">
           {runtimes.map((rt) => (
             <div key={rt.id} className="px-4 py-3 flex items-center justify-between gap-4">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-[13px] font-medium text-[#F4F4F5]">{rt.name}</span>
-                  <span className="px-1.5 py-0.5 rounded text-[10px] font-telemetry bg-[#0B0B0C] border border-[#222226] text-[#94949E]">
+                  <span className="text-[13px] font-medium text-[#F3F4F6]">{rt.name}</span>
+                  <span className="px-1.5 py-0.5 rounded text-[10px] font-telemetry bg-[#0A0B0E] border border-[#22262F] text-[#8B92A0]">
                     {rt.category}
                   </span>
                 </div>
-                <div className="text-[11px] text-[#94949E]">
-                  {rt.description} • <span className="font-telemetry text-[#5A5A64]">{rt.wingetId}</span>
+                <div className="text-[11px] text-[#8B92A0]">
+                  {rt.description} • <span className="font-telemetry text-[#565D6D]">{rt.wingetId}</span>
                 </div>
               </div>
 
@@ -534,16 +534,16 @@ export const Optimizer: React.FC<OptimizerProps> = ({
                     }
                   }}
                   disabled={busyRuntime === rt.wingetId}
-                  className="flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium bg-[#161619] border border-[#222226] text-[#F4F4F5] hover:border-[#FF5500] shrink-0"
+                  className="flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium bg-[#181B20] border border-[#22262F] text-[#F3F4F6] hover:border-[#10B981] shrink-0"
                 >
-                  <Download className="w-3.5 h-3.5 text-[#FF5500]" strokeWidth={1.5} />
+                  <Download className="w-3.5 h-3.5 text-[#10B981]" strokeWidth={1.5} />
                   <span>{busyRuntime === rt.wingetId ? 'Instalando...' : 'Instalar'}</span>
                 </button>
               )}
             </div>
           ))}
           {loadingExtras && runtimes.length === 0 && (
-            <div className="p-6 text-center text-xs text-[#94949E]">
+            <div className="p-6 text-center text-xs text-[#8B92A0]">
               Verificando bibliotecas instaladas via winget...
             </div>
           )}
@@ -552,19 +552,19 @@ export const Optimizer: React.FC<OptimizerProps> = ({
 
       {/* Histórico Granular de Reversão Individual */}
       {history.length > 0 && (
-        <section className="bg-[#111113] border border-[#222226] rounded-lg overflow-hidden">
-          <div className="px-4 py-2.5 bg-[#0B0B0C]/60 border-b border-[#222226] text-xs font-medium text-[#94949E]">
+        <section className="bg-[#111317] border border-[#22262F] rounded-md overflow-hidden">
+          <div className="px-4 py-2.5 bg-[#0A0B0E]/60 border-b border-[#22262F] text-xs font-medium text-[#8B92A0]">
             Histórico Persistente (Desfazer Ajuste Individual)
           </div>
-          <div className="divide-y divide-[#222226] max-h-44 overflow-y-auto">
+          <div className="divide-y divide-[#22262F] max-h-44 overflow-y-auto">
             {history.slice(0, 8).map((entry) => (
               <div
                 key={entry.id}
                 className="px-4 py-2 flex items-center justify-between gap-3 text-xs"
               >
                 <div className="min-w-0">
-                  <span className="font-medium text-[#F4F4F5]">{entry.tweakTitle}</span>
-                  <span className="font-telemetry text-[11px] text-[#5A5A64] ml-2">
+                  <span className="font-medium text-[#F3F4F6]">{entry.tweakTitle}</span>
+                  <span className="font-telemetry text-[11px] text-[#565D6D] ml-2">
                     {entry.previousEnabled ? 'Ativo' : 'Padrão'} →{' '}
                     {entry.appliedEnabled ? 'Ativo' : 'Padrão'} •{' '}
                     {new Date(entry.timestamp).toLocaleTimeString('pt-BR')}
@@ -572,9 +572,9 @@ export const Optimizer: React.FC<OptimizerProps> = ({
                 </div>
                 <button
                   onClick={() => onRevertHistory(entry.id)}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded text-[11px] bg-[#161619] border border-[#222226] text-[#F4F4F5] hover:border-[#FF5500] shrink-0"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded text-[11px] bg-[#181B20] border border-[#22262F] text-[#F3F4F6] hover:border-[#10B981] shrink-0"
                 >
-                  <RotateCcw className="w-3 h-3 text-[#FF5500]" strokeWidth={1.5} />
+                  <RotateCcw className="w-3 h-3 text-[#10B981]" strokeWidth={1.5} />
                   <span>Desfazer</span>
                 </button>
               </div>

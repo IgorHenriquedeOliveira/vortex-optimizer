@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type {
@@ -74,7 +74,7 @@ import {
   ensureBaselineSnapshot,
   listBackups,
   restoreWindowsDefaults,
-} from './services/safety';
+} from './services/safetyVault';
 import { collectTelemetrySnapshot, getSystemStatusSummary } from './services/telemetry';
 
 let mainWindow: BrowserWindow | null = null;
@@ -96,8 +96,22 @@ function createWindow(): void {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      sandbox: true,
     },
+  });
+
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https://')) {
+      void shell.openExternal(url);
+    }
+    return { action: 'deny' };
+  });
+
+  mainWindow.webContents.on('will-navigate', (event, targetUrl) => {
+    const devUrl = process.env.VITE_DEV_SERVER_URL;
+    if (devUrl && targetUrl.startsWith(devUrl)) return;
+    if (targetUrl.startsWith('file://')) return;
+    event.preventDefault();
   });
 
   mainWindow.show();
@@ -172,6 +186,22 @@ function registerIpcHandlers(): void {
   ipcMain.handle('vortex:request-elevation', async () => {
     const already = await checkIsAdmin();
     if (already) return { ok: true };
+
+    if (app.isPackaged) {
+      const exe = process.execPath.replace(/'/g, "''");
+      const relaunch = await runElevatedPowerShell(
+        `Start-Process -FilePath '${exe}' -Verb RunAs`
+      );
+      if (relaunch.ok) {
+        setTimeout(() => app.quit(), 400);
+        return { ok: true };
+      }
+      return {
+        ok: false,
+        error: relaunch.stderr || 'Prompt UAC cancelado pelo usuário.',
+      };
+    }
+
     const res = await runElevatedPowerShell('Write-Output "VORTEX_UAC_VERIFIED"');
     resetAdminCache();
     return res.ok
@@ -350,6 +380,11 @@ function registerIpcHandlers(): void {
   });
   ipcMain.handle('vortex:bench-list', () => getBenchmarkHistory());
   ipcMain.handle('vortex:bench-save', (_evt, run: Omit<BenchmarkRun, 'id'>) => saveBenchmarkRun(run));
+  ipcMain.handle('vortex:open-external', async (_evt, url: string) => {
+    if (typeof url === 'string' && /^https:\/\/[a-zA-Z0-9.-]+/.test(url.trim())) {
+      await shell.openExternal(url.trim());
+    }
+  });
 }
 
 app.whenReady().then(() => {

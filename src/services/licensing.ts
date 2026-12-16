@@ -1,6 +1,7 @@
 import type { CommandResult, SaasState, SaasTier } from '../types/vortex';
 
-export const PRO_CHECKOUT_URL = 'https://vortex-optimizer.example.com/pro-license';
+export const PRO_CHECKOUT_URL =
+  'https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest';
 
 export const LICENSE_KEY_PATTERN = /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
 
@@ -37,5 +38,9 @@ export async function simulateLicenseTier(tier: SaasTier): Promise<SaasState> {
 }
 
 export function openExternalCheckout(): void {
+  if (typeof window.vortexAPI?.openExternalUrl === 'function') {
+    void window.vortexAPI.openExternalUrl(PRO_CHECKOUT_URL);
+    return;
+  }
   window.open(PRO_CHECKOUT_URL, '_blank', 'noopener,noreferrer');
 }

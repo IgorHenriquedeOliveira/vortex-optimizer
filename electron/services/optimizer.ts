@@ -23,7 +23,7 @@ import {
   setPersistedTweakHistory,
   updateSaasState,
 } from './saas';
-import { ensureBaselineSnapshot } from './safety';
+import { ensureBaselineSnapshot } from './safetyVault';
 import { collectTelemetrySnapshot } from './telemetry';
 
 const execFileAsync = promisify(execFile);
@@ -1049,10 +1049,13 @@ export async function setDeviceMsiMode(
     return { ok: false, error: 'O modo de interrupção PCIe MSI requer o plano PRO.' };
   }
   await ensureBaselineSnapshot();
-  const safeId = pnpDeviceId.replace(/"/g, '');
+  const cleanId = pnpDeviceId.trim();
+  if (!/^PCI\\[A-Za-z0-9_&-]+(?:\\[A-Za-z0-9_&-]+)*$/.test(cleanId)) {
+    return { ok: false, error: 'Identificador de dispositivo PCI inválido.' };
+  }
   const script = `
-$base = "HKLM\\SYSTEM\\CurrentControlSet\\Enum\\${safeId}\\Device Parameters\\Interrupt Management\\MessageSignaledInterruptProperties"
-reg.exe add "$base" /v MSISupported /t REG_DWORD /d ${enable ? 1 : 0} /f
+$base = 'HKLM\\SYSTEM\\CurrentControlSet\\Enum\\${cleanId}\\Device Parameters\\Interrupt Management\\MessageSignaledInterruptProperties'
+reg.exe add $base /v MSISupported /t REG_DWORD /d ${enable ? 1 : 0} /f
 `;
   const res = await runElevatedPowerShell(script);
   if (!res.ok) {

@@ -10,7 +10,7 @@ interface TelemetrySparklineProps {
 export const TelemetrySparkline: React.FC<TelemetrySparklineProps> = ({
   values,
   max = 100,
-  color = '#FF5500',
+  color = '#10B981',
   height = 28,
 }) => {
   const width = 200;
@@ -33,7 +33,7 @@ export const TelemetrySparkline: React.FC<TelemetrySparklineProps> = ({
         y1={height - 1}
         x2={width}
         y2={height - 1}
-        stroke="#222226"
+        stroke="#22262F"
         strokeWidth="1"
       />
       <polyline

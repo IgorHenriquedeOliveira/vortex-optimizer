@@ -69,6 +69,7 @@ const api: VortexAPI = {
   importProfileJson: () => ipcRenderer.invoke('vortex:profiles-import'),
   getBenchmarkHistory: () => ipcRenderer.invoke('vortex:bench-list'),
   saveBenchmarkRun: (run) => ipcRenderer.invoke('vortex:bench-save', run),
+  openExternalUrl: (url) => ipcRenderer.invoke('vortex:open-external', url),
 };
 
 contextBridge.exposeInMainWorld('vortexAPI', api);

@@ -21,14 +21,14 @@ export const TweakRow: React.FC<TweakRowProps> = ({ tweak, tier, busy, onToggle 
   const lockedByTier = Boolean(tweak.proOnly && tier !== 'PRO');
 
   return (
-    <div className="border-b border-[#222226] last:border-b-0">
-      <div className="px-4 py-3 flex items-center justify-between gap-4 hover:bg-[#161619]/60 transition-colors">
+    <div className="border-b border-[#22262F] last:border-b-0">
+      <div className="px-4 py-3 flex items-center justify-between gap-4 hover:bg-[#181B20]/70 transition-colors">
         <div className="min-w-0 flex-1 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[13px] font-medium text-[#F4F4F5]">{tweak.title}</span>
+            <span className="text-[13px] font-medium text-[#F3F4F6]">{tweak.title}</span>
 
             {tweak.proOnly && (
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#FF5500]/10 text-[#FF5500] border border-[#FF5500]/30">
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#F59E0B]/10 text-[#F59E0B] border border-[#F59E0B]/30">
                 <Lock className="w-2.5 h-2.5" strokeWidth={1.5} />
                 PRO
               </span>
@@ -48,19 +48,19 @@ export const TweakRow: React.FC<TweakRowProps> = ({ tweak, tier, busy, onToggle 
               onClick={() => setShowInfo((v) => !v)}
               title="Exibir detalhes técnicos do sistema"
               className={`p-0.5 rounded transition-colors ${
-                showInfo ? 'text-[#FF5500]' : 'text-[#5A5A64] hover:text-[#94949E]'
+                showInfo ? 'text-[#10B981]' : 'text-[#565D6D] hover:text-[#8B92A0]'
               }`}
             >
               <HelpCircle className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
           </div>
-          <p className="text-xs text-[#94949E] leading-snug">{tweak.description}</p>
+          <p className="text-xs text-[#8B92A0] leading-snug">{tweak.description}</p>
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
           <span
-            className={`font-telemetry text-[11px] px-2 py-0.5 rounded bg-[#0B0B0C] border border-[#222226] ${
-              tweak.enabled ? 'text-[#10B981]' : 'text-[#94949E]'
+            className={`font-telemetry text-[11px] px-2 py-0.5 rounded bg-[#0A0B0E] border border-[#22262F] ${
+              tweak.enabled ? 'text-[#10B981]' : 'text-[#8B92A0]'
             }`}
           >
             {tweak.currentValueLabel}
@@ -73,17 +73,17 @@ export const TweakRow: React.FC<TweakRowProps> = ({ tweak, tier, busy, onToggle 
             aria-label={`Alternar ${tweak.title}`}
             className={`relative w-[32px] h-[18px] rounded-full border tactile-switch flex items-center ${
               lockedByTier
-                ? 'bg-[#161619] border-[#222226] cursor-pointer'
+                ? 'bg-[#181B20] border-[#22262F] cursor-pointer'
                 : tweak.enabled
-                  ? 'bg-[#FF5500]/20 border-[#FF5500]'
-                  : 'bg-[#0B0B0C] border-[#222226] hover:border-[#5A5A64]'
+                  ? 'bg-[#10B981]/20 border-[#10B981]'
+                  : 'bg-[#0A0B0E] border-[#22262F] hover:border-[#565D6D]'
             } ${busy ? 'opacity-50 cursor-wait' : ''}`}
           >
             <span
               className={`w-[12px] h-[12px] rounded-full tactile-switch ${
                 tweak.enabled
-                  ? 'translate-x-[16px] bg-[#FF5500]'
-                  : 'translate-x-[2px] bg-[#94949E]'
+                  ? 'translate-x-[16px] bg-[#10B981]'
+                  : 'translate-x-[2px] bg-[#8B92A0]'
               }`}
             />
           </button>
@@ -91,10 +91,10 @@ export const TweakRow: React.FC<TweakRowProps> = ({ tweak, tier, busy, onToggle 
       </div>
 
       {showInfo && (
-        <div className="px-4 py-2.5 bg-[#0B0B0C] border-t border-[#222226]/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]">
-          <span className="text-[#94949E]">{tweak.technicalNote}</span>
-          <span className="inline-flex items-center gap-1.5 font-telemetry text-[#5A5A64] truncate">
-            <Terminal className="w-3 h-3 text-[#FF5500] shrink-0" strokeWidth={1.5} />
+        <div className="px-4 py-2.5 bg-[#0A0B0E] border-t border-[#22262F] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]">
+          <span className="text-[#8B92A0]">{tweak.technicalNote}</span>
+          <span className="inline-flex items-center gap-1.5 font-telemetry text-[#565D6D] truncate">
+            <Terminal className="w-3 h-3 text-[#10B981] shrink-0" strokeWidth={1.5} />
             <span className="truncate">{tweak.registryOrCommand}</span>
           </span>
         </div>
