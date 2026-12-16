@@ -16,6 +16,10 @@
       {
         "target": "nsis",
         "arch": ["x64"]
+      },
+      {
+        "target": "portable",
+        "arch": ["x64"]
       }
     ],
     "requestedExecutionLevel": "requireAdministrator"
@@ -23,6 +27,13 @@
   "nsis": {
     "oneClick": false,
     "allowToChangeInstallationDirectory": true,
-    "perMachine": true
+    "perMachine": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "VORTEX",
+    "artifactName": "VORTEX-Setup-${version}.exe"
+  },
+  "portable": {
+    "artifactName": "VORTEX-Portable-${version}.exe"
   }
 }
