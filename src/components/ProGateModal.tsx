@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
-import { Crown, X, Check, ShieldCheck, KeyRound, ExternalLink, Cpu, Wrench } from 'lucide-react';
+import { Crown, X, Check, ShieldCheck, KeyRound, ExternalLink, Cpu, Mail } from 'lucide-react';
 import type { SaasState } from '../types/vortex';
 import {
   activateLicenseKey,
   normalizeLicenseKey,
   openExternalCheckout,
-  simulateLicenseTier,
 } from '../services/licensing';
 
 interface ProGateModalProps {
@@ -21,8 +20,8 @@ export const ProGateModal: React.FC<ProGateModalProps> = ({
   onClose,
   onActivated,
 }) => {
-  const [licenseKey, setLicenseKey] = useState('VRTX-9400-COMP-2026');
-  const [email, setEmail] = useState(saas.userEmail);
+  const [licenseKey, setLicenseKey] = useState('');
+  const [email, setEmail] = useState(saas.userEmail || '');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -35,17 +34,11 @@ export const ProGateModal: React.FC<ProGateModalProps> = ({
     const res = await activateLicenseKey(licenseKey, email);
     setSubmitting(false);
     if (!res.ok || !res.data) {
-      setError(res.error || 'Falha ao validar a chave de licença.');
+      setError(res.error || 'Não foi possível validar sua chave de licença.');
       return;
     }
     onActivated(res.data);
     onClose();
-  };
-
-  const handleSimulateToggle = async () => {
-    const nextTier = saas.tier === 'PRO' ? 'FREE' : 'PRO';
-    const nextState = await simulateLicenseTier(nextTier);
-    onActivated(nextState);
   };
 
   return (
@@ -59,7 +52,7 @@ export const ProGateModal: React.FC<ProGateModalProps> = ({
                 Comparativo: Versão Gratuita vs. Versão Pro
               </h2>
               <p className="text-[11px] text-[#8B92A0]">
-                Licença vinculada ao hardware com suporte a tolerância offline de 14 dias
+                Ativação online vinculada ao hardware com tolerância offline de 14 dias
               </p>
             </div>
           </div>
@@ -126,7 +119,7 @@ export const ProGateModal: React.FC<ProGateModalProps> = ({
                 </li>
                 <li className="flex items-center gap-1.5">
                   <Check className="w-3.5 h-3.5 text-[#10B981] shrink-0" strokeWidth={1.5} />
-                  Detecção Automática (.exe) e Cofre Completo de Snapshots .reg
+                  Detecção Automática (.exe) e Sincronização em Nuvem
                 </li>
               </ul>
             </div>
@@ -136,15 +129,19 @@ export const ProGateModal: React.FC<ProGateModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-medium text-[#8B92A0] mb-1">
-                  E-mail de Ativação
+                  E-mail da Compra
                 </label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  className="w-full px-3 py-1.5 rounded-md bg-[#181B20] border border-[#22262F] text-xs text-[#F3F4F6] focus:outline-none focus:border-[#10B981]"
-                />
+                <div className="relative">
+                  <Mail className="w-3.5 h-3.5 text-[#565D6D] absolute left-3 top-2" strokeWidth={1.5} />
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="seu@email.com"
+                    required
+                    className="w-full pl-8 pr-3 py-1.5 rounded-md bg-[#181B20] border border-[#22262F] text-xs text-[#F3F4F6] placeholder-[#565D6D] focus:outline-none focus:border-[#10B981]"
+                  />
+                </div>
               </div>
 
               <div>
@@ -170,7 +167,7 @@ export const ProGateModal: React.FC<ProGateModalProps> = ({
                   onChange={(e) => setLicenseKey(normalizeLicenseKey(e.target.value))}
                   placeholder="XXXX-XXXX-XXXX-XXXX"
                   required
-                  className="w-full pl-8 pr-3 py-1.5 rounded-md bg-[#181B20] border border-[#22262F] font-telemetry text-xs text-[#F3F4F6] focus:outline-none focus:border-[#10B981]"
+                  className="w-full pl-8 pr-3 py-1.5 rounded-md bg-[#181B20] border border-[#22262F] font-telemetry text-xs text-[#F3F4F6] placeholder-[#565D6D] focus:outline-none focus:border-[#10B981]"
                 />
               </div>
             </div>
@@ -181,35 +178,23 @@ export const ProGateModal: React.FC<ProGateModalProps> = ({
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#22262F]">
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-[#22262F]">
               <button
                 type="button"
-                onClick={handleSimulateToggle}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[11px] font-telemetry bg-[#181B20] border border-[#22262F] text-[#8B92A0] hover:text-[#F3F4F6]"
-                title="Alternância rápida para testes"
+                onClick={() => void openExternalCheckout()}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-[#181B20] border border-[#22262F] text-[#F59E0B] hover:border-[#F59E0B]/50"
               >
-                <Wrench className="w-3.5 h-3.5 text-[#3B82F6]" strokeWidth={1.5} />
-                <span>Simular {saas.tier === 'PRO' ? 'GRATUITO' : 'PRO'}</span>
+                <span>Obter Chave Pro</span>
+                <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
               </button>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={openExternalCheckout}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-[#181B20] border border-[#22262F] text-[#F59E0B] hover:border-[#F59E0B]/50"
-                >
-                  <span>Obter Chave Pro</span>
-                  <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="flex items-center gap-1.5 px-4 py-1.5 rounded-md text-xs font-semibold bg-[#10B981] text-[#0A0B0E] hover:bg-[#34D399] disabled:opacity-50"
-                >
-                  <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
-                  <span>{submitting ? 'Ativando...' : 'Ativar Licença'}</span>
-                </button>
-              </div>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="flex items-center gap-1.5 px-4 py-1.5 rounded-md text-xs font-semibold bg-[#10B981] text-[#0A0B0E] hover:bg-[#34D399] disabled:opacity-50"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>{submitting ? 'Validando no servidor...' : 'Ativar Licença'}</span>
+              </button>
             </div>
           </form>
         </div>

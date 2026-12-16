@@ -271,8 +271,7 @@ export interface SaasState {
   cloudSyncEnabled: boolean;
   autoStandbyPurgeEnabled: boolean;
   autoStandbyThresholdPercent: number;
-  devPreviewSimulated: boolean;
-  licenseProvider?: 'lemonsqueezy' | 'gumroad' | 'kiwify' | 'offline';
+  licenseProvider?: 'supabase' | 'lemonsqueezy' | 'gumroad' | 'kiwify' | 'hotmart' | 'stripe';
   offlineGraceUntil?: number | null;
   offlineGraceDaysRemaining?: number;
 }
@@ -356,7 +355,8 @@ export interface VortexAPI {
   getSaasState: () => Promise<SaasState>;
   activateProLicense: (licenseKey: string, email?: string) => Promise<CommandResult<SaasState>>;
   deactivateToFree: () => Promise<SaasState>;
-  simulateTierPreview: (tier: SaasTier) => Promise<SaasState>;
+  revalidateProLicense: () => Promise<CommandResult<SaasState>>;
+  getCheckoutUrl: () => Promise<string>;
   syncCloudProfiles: () => Promise<CommandResult<SaasState>>;
   updateSaasSettings: (patch: Partial<SaasState>) => Promise<SaasState>;
   scanSystemBottlenecks: () => Promise<BottleneckFinding[]>;

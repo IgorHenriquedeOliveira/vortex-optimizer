@@ -9,10 +9,9 @@ import {
   Crown,
   CheckCircle2,
   Layers,
-  Wrench,
+  RefreshCw,
   Lock,
 } from 'lucide-react';
-import { simulateLicenseTier } from '../services/licensing';
 import type {
   BackupSnapshot,
   OptimizationProfile,
@@ -53,6 +52,7 @@ export const SafetyAndSaas: React.FC<SafetyAndSaasProps> = ({
   const [creatingSnap, setCreatingSnap] = useState(false);
   const [applyingProfileId, setApplyingProfileId] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [revalidating, setRevalidating] = useState(false);
 
   const handleSnapshot = async () => {
     setCreatingSnap(true);
@@ -146,7 +146,7 @@ export const SafetyAndSaas: React.FC<SafetyAndSaasProps> = ({
               {saas.tier === 'PRO' ? 'Versão Pro — Suíte Competitiva Ativa' : 'Versão Gratuita — Núcleo Essencial'}
             </span>
             <span className="px-2 py-0.5 rounded text-[10px] font-telemetry bg-[#0A0B0E] border border-[#22262F] text-[#8B92A0]">
-              {saas.userEmail}
+              {saas.userEmail || 'Sem e-mail vinculado'}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-4 text-[11px] font-telemetry text-[#8B92A0]">
@@ -167,24 +167,31 @@ export const SafetyAndSaas: React.FC<SafetyAndSaasProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            onClick={async () => {
-              const next = await simulateLicenseTier(saas.tier === 'PRO' ? 'FREE' : 'PRO');
-              onSaasUpdated(next);
-              onNotify(
-                `Estágio simulado: ${next.tier === 'PRO' ? 'ESTÁGIO PRO' : 'ESTÁGIO GRATUITO'}.`
-              );
-            }}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[#181B20] border border-[#22262F] text-xs font-telemetry text-[#8B92A0] hover:text-[#F3F4F6]"
-          >
-            <Wrench className="w-3.5 h-3.5 text-[#3B82F6]" strokeWidth={1.5} />
-            <span>Simular {saas.tier === 'PRO' ? 'GRATUITO' : 'PRO'}</span>
-          </button>
+          {saas.tier === 'PRO' && (
+            <button
+              onClick={async () => {
+                setRevalidating(true);
+                const res = await window.vortexAPI.revalidateProLicense();
+                setRevalidating(false);
+                if (res.data) onSaasUpdated(res.data);
+                if (res.ok) {
+                  onNotify('Licença verificada junto ao servidor.');
+                } else {
+                  onNotify(res.error || 'Licença revogada ou expirada.', true);
+                }
+              }}
+              disabled={revalidating}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#181B20] border border-[#22262F] text-xs text-[#8B92A0] hover:text-[#F3F4F6] disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 text-[#3B82F6] ${revalidating ? 'animate-spin' : ''}`} strokeWidth={1.5} />
+              <span>{revalidating ? 'Verificando...' : 'Revalidar Licença'}</span>
+            </button>
+          )}
 
           <button
             onClick={handleCloudSync}
             disabled={syncing}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#181B20] border border-[#22262F] text-xs text-[#F3F4F6] hover:border-[#565D6D]"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#181B20] border border-[#22262F] text-xs text-[#F3F4F6] hover:border-[#565D6D] disabled:opacity-50"
           >
             <Cloud className={`w-3.5 h-3.5 text-[#8B92A0] ${syncing ? 'animate-pulse' : ''}`} strokeWidth={1.5} />
             <span>{syncing ? 'Sincronizando...' : 'Sincronizar Nuvem'}</span>
@@ -193,7 +200,7 @@ export const SafetyAndSaas: React.FC<SafetyAndSaasProps> = ({
           {saas.tier === 'FREE' ? (
             <button
               onClick={onOpenProModal}
-              className="px-3.5 py-1.5 rounded bg-[#10B981] text-[#0A0B0E] text-xs font-semibold hover:bg-[#34D399]"
+              className="px-3.5 py-1.5 rounded-md bg-[#10B981] text-[#0A0B0E] text-xs font-semibold hover:bg-[#34D399]"
             >
               Ativar Chave Pro
             </button>
@@ -202,11 +209,11 @@ export const SafetyAndSaas: React.FC<SafetyAndSaasProps> = ({
               onClick={async () => {
                 const next = await window.vortexAPI.deactivateToFree();
                 onSaasUpdated(next);
-                onNotify('Licença revertida para Estágio Gratuito.');
+                onNotify('Dispositivo desvinculado — vaga da licença liberada.');
               }}
-              className="px-3 py-1.5 rounded bg-[#181B20] border border-[#22262F] text-xs text-[#8B92A0] hover:text-[#EF4444]"
+              className="px-3 py-1.5 rounded-md bg-[#181B20] border border-[#22262F] text-xs text-[#8B92A0] hover:text-[#EF4444]"
             >
-              Desativar Chave
+              Desvincular Dispositivo
             </button>
           )}
         </div>

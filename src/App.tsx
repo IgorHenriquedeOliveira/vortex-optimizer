@@ -50,7 +50,7 @@ export const App: React.FC = () => {
   const [benchHistory, setBenchHistory] = useState<BenchmarkRun[]>([]);
   const [saas, setSaas] = useState<SaasState>({
     tier: 'FREE',
-    userEmail: 'operador@local.vortex',
+    userEmail: '',
     licenseKeyMasked: null,
     machineFingerprint: 'LENDO-HWID',
     hardwareProfileBadge: 'Detectando hardware...',
@@ -58,7 +58,6 @@ export const App: React.FC = () => {
     cloudSyncEnabled: false,
     autoStandbyPurgeEnabled: true,
     autoStandbyThresholdPercent: 15,
-    devPreviewSimulated: false,
   });
 
   const [busyBoost, setBusyBoost] = useState(false);

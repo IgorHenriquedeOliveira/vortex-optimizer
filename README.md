@@ -173,13 +173,16 @@ vortex-optimizer/
 ├── assets/brand/              # Logotipo vetorial (SVG) e ícone da aplicação
 ├── docs/
 │   ├── media/                 # Screenshots 1440x900@2x e demo-preview.gif
-│   └── RECORDING_GUIDE.md     # Storyboard de 20s para OBS + comando FFmpeg
+│   ├── RECORDING_GUIDE.md     # Storyboard de 20s para OBS + comando FFmpeg
+│   └── SAAS_DEPLOY_GUIDE.md   # Guia de implantação Supabase, Webhooks e Chaves
 ├── electron/
-│   ├── main.ts                # Janela Electron, IPC, watchers automáticos
+│   ├── main.ts                # Janela Electron, IPC hardened, watchers automáticos
 │   ├── preload.ts             # contextBridge tipado (window.vortexAPI)
-│   └── services/              # Telemetria, Optimizer, Cleaner, Network, Safety, SystemTools
+│   ├── saasConfig.ts          # Endpoints SaaS (license-api & checkout)
+│   └── services/              # Telemetria, Optimizer, Cleaner, Network, SafetyVault, LicenseGuard
 ├── landing-page/              # Landing page estática em PT-BR pronta para Vercel/Netlify
 ├── native/                    # Código-fonte C++ da ponte Win32 nativa (vortex_native.cpp)
-├── scripts/                   # Automação de captura de screenshots e vídeo (capture-showcase.mjs, capture-video.mjs)
+├── scripts/                   # Captura de mídia e gerador administrativo de chaves (generate-keys.mjs)
+├── supabase/                  # Schema SQL + Edge Functions (license-api e payment-webhook)
 └── src/                       # Interface React + TypeScript + Tailwind CSS
 ```

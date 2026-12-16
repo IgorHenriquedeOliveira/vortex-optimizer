@@ -9,7 +9,6 @@ import type {
   OptimizationProfile,
   PresetId,
   SaasState,
-  SaasTier,
   StartupAppEntry,
 } from '../src/types/vortex';
 import { executeCleaner, scanCleanerCategories } from './services/cleaner';
@@ -55,17 +54,19 @@ import {
   restoreUwpApp,
   toggleStartupApp,
 } from './services/systemTools';
+import { SAAS_CONFIG } from './saasConfig';
 import {
   activateProLicense,
   deactivateToFree,
+  ensureSaasInitialized,
   getBenchmarkHistory,
   getProfiles,
   getSaasState,
   importProfileFromObject,
   initSaasStore,
+  revalidateCurrentLicense,
   saveBenchmarkRun,
   saveProfile,
-  simulateTierPreview,
   syncCloudProfiles,
   updateSaasState,
 } from './services/saas';
@@ -325,12 +326,16 @@ function registerIpcHandlers(): void {
   );
 
   // SaaS, Profiles & Benchmarks
-  ipcMain.handle('vortex:saas-state', () => getSaasState());
+  ipcMain.handle('vortex:saas-state', async () => {
+    await ensureSaasInitialized();
+    return getSaasState();
+  });
   ipcMain.handle('vortex:saas-activate', (_evt, licenseKey: string, email?: string) =>
     activateProLicense(licenseKey, email)
   );
   ipcMain.handle('vortex:saas-deactivate', () => deactivateToFree());
-  ipcMain.handle('vortex:saas-simulate', (_evt, tier: SaasTier) => simulateTierPreview(tier));
+  ipcMain.handle('vortex:saas-revalidate', () => revalidateCurrentLicense());
+  ipcMain.handle('vortex:saas-checkout-url', () => SAAS_CONFIG.checkoutUrl);
   ipcMain.handle('vortex:saas-sync', () => syncCloudProfiles());
   ipcMain.handle('vortex:saas-update', (_evt, patch: Partial<SaasState>) => updateSaasState(patch));
   ipcMain.handle('vortex:bottleneck-scan', () => scanSystemBottlenecks());

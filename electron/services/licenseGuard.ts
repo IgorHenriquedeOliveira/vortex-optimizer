@@ -4,13 +4,15 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { machineIdSync } from 'node-machine-id';
-import type { SaasTier } from '../../src/types/vortex';
+import { SAAS_CONFIG } from '../saasConfig';
+import type { OptimizationProfile, SaasTier } from '../../src/types/vortex';
 
-export type LicenseProviderName = 'lemonsqueezy' | 'gumroad' | 'kiwify' | 'offline';
+export type LicenseProviderName = 'supabase' | 'lemonsqueezy' | 'gumroad' | 'kiwify' | 'hotmart' | 'stripe';
 
 export interface SignedLicenseToken {
   tier: SaasTier;
   deviceId: string;
+  licenseHash: string;
   licenseKeyMasked: string;
   email: string;
   provider: LicenseProviderName;
@@ -20,15 +22,16 @@ export interface SignedLicenseToken {
   signature: string;
 }
 
-export interface RemoteValidationResult {
+export interface ServerValidationResult {
   valid: boolean;
+  revoked?: boolean;
   provider: LicenseProviderName;
   email?: string;
   error?: string;
 }
 
 const LICENSE_KEY_REGEX = /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
-const OFFLINE_GRACE_MS = 14 * 24 * 60 * 60 * 1000;
+const OFFLINE_GRACE_MS = SAAS_CONFIG.offlineGraceDays * 24 * 60 * 60 * 1000;
 
 function getTokenPath(): string {
   return path.join(app.getPath('userData'), 'license-token.json');
@@ -36,7 +39,7 @@ function getTokenPath(): string {
 
 /**
  * Gera um identificador determinístico do dispositivo ("ID do Dispositivo")
- * combinando machine-id + hostname para vinculação da licença ao hardware.
+ * combinando machine-id + dados de hardware com hash SHA-256.
  */
 export function getDeviceId(): string {
   let machineSeed = '';
@@ -47,16 +50,20 @@ export function getDeviceId(): string {
   }
   const digest = crypto
     .createHash('sha256')
-    .update(`VORTEX-HWID-V1::${machineSeed}`)
+    .update(`VORTEX-HWID-V2::${machineSeed}`)
     .digest('hex')
     .toUpperCase();
   return `VTX-${digest.slice(0, 4)}-${digest.slice(4, 8)}-${digest.slice(8, 12)}`;
 }
 
+function hashLicenseKey(cleanedKey: string): string {
+  return crypto.createHash('sha256').update(`VORTEX-KEY::${cleanedKey}`).digest('hex');
+}
+
 function getSigningSecret(deviceId: string): Buffer {
   return crypto
     .createHash('sha256')
-    .update(`vortex-guard-hmac-2026::${deviceId}::win32`)
+    .update(`vortex-saas-hmac-2026::${deviceId}::win32-prod`)
     .digest();
 }
 
@@ -64,6 +71,7 @@ function signTokenPayload(payload: Omit<SignedLicenseToken, 'signature'>): strin
   const canonical = JSON.stringify({
     tier: payload.tier,
     deviceId: payload.deviceId,
+    licenseHash: payload.licenseHash,
     licenseKeyMasked: payload.licenseKeyMasked,
     email: payload.email,
     provider: payload.provider,
@@ -75,83 +83,218 @@ function signTokenPayload(payload: Omit<SignedLicenseToken, 'signature'>): strin
 }
 
 export function isValidLicenseKeyFormat(rawKey: string): boolean {
-  const cleaned = rawKey.trim().toUpperCase();
-  return LICENSE_KEY_REGEX.test(cleaned) || cleaned === 'VORTEX-PRO-2026';
+  return LICENSE_KEY_REGEX.test(rawKey.trim().toUpperCase());
 }
 
 export function maskLicenseKey(cleanedKey: string): string {
   return `${cleanedKey.slice(0, 9)}••••-${cleanedKey.slice(-4)}`;
 }
 
+function buildAuthHeaders(): Record<string, string> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (SAAS_CONFIG.supabaseAnonKey) {
+    headers.Authorization = `Bearer ${SAAS_CONFIG.supabaseAnonKey}`;
+    headers.apikey = SAAS_CONFIG.supabaseAnonKey;
+  }
+  return headers;
+}
+
 /**
- * Adaptador pronto para webhooks/APIs da LemonSqueezy, Gumroad ou Kiwify.
- * Caso VORTEX_LICENSE_API_URL esteja definido no ambiente, valida online via HTTPS;
- * caso contrário, aplica verificação determinística offline para demonstração/testes.
+ * Valida e ativa uma chave PRO diretamente contra o servidor SaaS (Supabase Edge Function).
+ * Não aceita ativação offline ou chaves locais sem aprovação explícita do backend.
  */
-export async function validateLicenseWithProvider(
-  licenseKey: string,
-  deviceId: string,
-  email?: string
-): Promise<RemoteValidationResult> {
-  const cleaned = licenseKey.trim().toUpperCase();
+export async function activateLicenseOnServer(opts: {
+  licenseKey: string;
+  deviceId: string;
+  hardwareBadge: string;
+  email: string;
+}): Promise<ServerValidationResult> {
+  const cleaned = opts.licenseKey.trim().toUpperCase();
   if (!isValidLicenseKeyFormat(cleaned)) {
     return {
       valid: false,
-      provider: 'offline',
+      provider: 'supabase',
       error: 'Formato de chave inválido. Utilize XXXX-XXXX-XXXX-XXXX.',
     };
   }
 
-  const endpoint = process.env.VORTEX_LICENSE_API_URL;
-  const providerEnv = (process.env.VORTEX_LICENSE_PROVIDER || 'lemonsqueezy') as LicenseProviderName;
+  const endpoint = SAAS_CONFIG.licenseApiUrl;
+  if (!endpoint || !endpoint.startsWith('https://')) {
+    return {
+      valid: false,
+      provider: 'supabase',
+      error:
+        'Servidor de licenciamento SaaS não configurado (defina VORTEX_LICENSE_API_URL antes da compilação comercial).',
+    };
+  }
 
-  if (endpoint && endpoint.startsWith('https://')) {
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: buildAuthHeaders(),
+      body: JSON.stringify({
+        action: 'activate',
+        license_key: cleaned,
+        license_hash: hashLicenseKey(cleaned),
+        device_id: opts.deviceId,
+        hardware_badge: opts.hardwareBadge,
+        email: opts.email.trim(),
+      }),
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+
+    const payload = (await response.json().catch(() => ({}))) as {
+      valid?: boolean;
+      provider?: LicenseProviderName;
+      customer_email?: string;
+      error?: string;
+    };
+
+    if (!response.ok || !payload.valid) {
+      return {
+        valid: false,
+        provider: payload.provider ?? 'supabase',
+        error: payload.error || 'Chave inválida, revogada ou limite de dispositivos atingido.',
+      };
+    }
+
+    return {
+      valid: true,
+      provider: payload.provider ?? 'supabase',
+      email: payload.customer_email || opts.email.trim(),
+    };
+  } catch {
+    return {
+      valid: false,
+      provider: 'supabase',
+      error: 'Sem conexão com o servidor de licenças. Conecte-se à internet para ativar.',
+    };
+  }
+}
+
+/**
+ * Revalida silenciosamente um token local já ativo com o servidor (heartbeat).
+ * Revoga o acesso imediatamente caso o servidor retorne status revogado/expirado.
+ */
+export async function revalidateLicenseOnServer(token: SignedLicenseToken): Promise<{
+  status: 'valid' | 'revoked' | 'offline';
+  refreshedToken?: SignedLicenseToken;
+}> {
+  const endpoint = SAAS_CONFIG.licenseApiUrl;
+  if (!endpoint || !endpoint.startsWith('https://')) {
+    return { status: 'offline' };
+  }
+
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 6000);
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: buildAuthHeaders(),
+      body: JSON.stringify({
+        action: 'verify',
+        license_hash: token.licenseHash,
+        device_id: token.deviceId,
+        email: token.email,
+      }),
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+
+    const payload = (await response.json().catch(() => ({}))) as {
+      valid?: boolean;
+      revoked?: boolean;
+    };
+
+    if (response.status === 401 || response.status === 403 || payload.revoked || payload.valid === false) {
+      await revokeLocalLicenseToken();
+      return { status: 'revoked' };
+    }
+
+    if (response.ok && payload.valid) {
+      const now = Date.now();
+      const unsigned: Omit<SignedLicenseToken, 'signature'> = {
+        tier: 'PRO',
+        deviceId: token.deviceId,
+        licenseHash: token.licenseHash,
+        licenseKeyMasked: token.licenseKeyMasked,
+        email: token.email,
+        provider: token.provider,
+        issuedAt: token.issuedAt,
+        lastVerifiedAt: now,
+        offlineGraceUntil: now + OFFLINE_GRACE_MS,
+      };
+      const refreshed: SignedLicenseToken = {
+        ...unsigned,
+        signature: signTokenPayload(unsigned),
+      };
+      await fs.writeFile(getTokenPath(), JSON.stringify(refreshed, null, 2), 'utf8');
+      return { status: 'valid', refreshedToken: refreshed };
+    }
+
+    return { status: 'offline' };
+  } catch {
+    return { status: 'offline' };
+  }
+}
+
+export async function deactivateLicenseOnServer(token: SignedLicenseToken | null): Promise<void> {
+  const endpoint = SAAS_CONFIG.licenseApiUrl;
+  if (token && endpoint && endpoint.startsWith('https://')) {
     try {
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 6000);
-      const response = await fetch(endpoint, {
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: buildAuthHeaders(),
         body: JSON.stringify({
-          provider: providerEnv,
-          license_key: cleaned,
-          instance_name: deviceId,
-          email: email?.trim() || undefined,
+          action: 'deactivate',
+          license_hash: token.licenseHash,
+          device_id: token.deviceId,
         }),
         signal: controller.signal,
       });
       clearTimeout(timeout);
-
-      if (response.ok) {
-        const payload = (await response.json()) as {
-          valid?: boolean;
-          activated?: boolean;
-          customer_email?: string;
-          error?: string;
-        };
-        if (payload.valid || payload.activated) {
-          return {
-            valid: true,
-            provider: providerEnv,
-            email: payload.customer_email || email,
-          };
-        }
-        return {
-          valid: false,
-          provider: providerEnv,
-          error: payload.error || 'Chave recusada ou limite de ativações excedido.',
-        };
-      }
     } catch {
-      // Sem internet: permite ativação local de demonstração/fallback com grace
+      // prossegue removendo localmente caso offline
     }
   }
+  await revokeLocalLicenseToken();
+}
 
-  return {
-    valid: true,
-    provider: 'offline',
-    email: email?.trim(),
-  };
+export async function syncProfilesToSaasServer(
+  token: SignedLicenseToken,
+  profiles: OptimizationProfile[]
+): Promise<{ ok: boolean; error?: string }> {
+  const endpoint = SAAS_CONFIG.licenseApiUrl;
+  if (!endpoint || !endpoint.startsWith('https://')) {
+    return { ok: false, error: 'Endpoint de sincronização em nuvem não configurado.' };
+  }
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: buildAuthHeaders(),
+      body: JSON.stringify({
+        action: 'sync-profiles',
+        license_hash: token.licenseHash,
+        device_id: token.deviceId,
+        profiles,
+      }),
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+    if (!response.ok) {
+      return { ok: false, error: 'Falha ao sincronizar perfis com o servidor.' };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'Sem conexão para sincronizar perfis na nuvem.' };
+  }
 }
 
 export async function issueSignedLicenseToken(opts: {
@@ -160,11 +303,13 @@ export async function issueSignedLicenseToken(opts: {
   provider: LicenseProviderName;
 }): Promise<SignedLicenseToken> {
   const deviceId = getDeviceId();
+  const cleaned = opts.licenseKey.trim().toUpperCase();
   const now = Date.now();
   const unsigned: Omit<SignedLicenseToken, 'signature'> = {
     tier: 'PRO',
     deviceId,
-    licenseKeyMasked: maskLicenseKey(opts.licenseKey.trim().toUpperCase()),
+    licenseHash: hashLicenseKey(cleaned),
+    licenseKeyMasked: maskLicenseKey(cleaned),
     email: opts.email,
     provider: opts.provider,
     issuedAt: now,
@@ -186,13 +331,14 @@ export async function loadVerifiedLicenseToken(): Promise<SignedLicenseToken | n
     const raw = await fs.readFile(getTokenPath(), 'utf8');
     const parsed = JSON.parse(raw) as SignedLicenseToken;
     const expectedDeviceId = getDeviceId();
-    if (!parsed || parsed.deviceId !== expectedDeviceId || parsed.tier !== 'PRO') {
+    if (!parsed || parsed.deviceId !== expectedDeviceId || parsed.tier !== 'PRO' || !parsed.licenseHash) {
       return null;
     }
 
     const expectedSig = signTokenPayload({
       tier: parsed.tier,
       deviceId: parsed.deviceId,
+      licenseHash: parsed.licenseHash,
       licenseKeyMasked: parsed.licenseKeyMasked,
       email: parsed.email,
       provider: parsed.provider,
@@ -207,7 +353,7 @@ export async function loadVerifiedLicenseToken(): Promise<SignedLicenseToken | n
       return null;
     }
 
-    if (parsed.provider !== 'offline' && Date.now() > parsed.offlineGraceUntil) {
+    if (Date.now() > parsed.offlineGraceUntil) {
       return null;
     }
 
@@ -217,7 +363,7 @@ export async function loadVerifiedLicenseToken(): Promise<SignedLicenseToken | n
   }
 }
 
-export async function revokeSignedLicenseToken(): Promise<void> {
+export async function revokeLocalLicenseToken(): Promise<void> {
   try {
     await fs.unlink(getTokenPath());
   } catch {

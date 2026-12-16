@@ -7,15 +7,17 @@ import type {
   CommandResult,
   OptimizationProfile,
   SaasState,
-  SaasTier,
   TweakHistoryEntry,
 } from '../../src/types/vortex';
+import { SAAS_CONFIG } from '../saasConfig';
 import {
+  activateLicenseOnServer,
+  deactivateLicenseOnServer,
   getDeviceId,
   issueSignedLicenseToken,
   loadVerifiedLicenseToken,
-  revokeSignedLicenseToken,
-  validateLicenseWithProvider,
+  revalidateLicenseOnServer,
+  syncProfilesToSaasServer,
 } from './licenseGuard';
 
 interface PersistedStore {
@@ -65,13 +67,14 @@ const DEFAULT_PROFILES: OptimizationProfile[] = [
     description: 'Perfil térmico equilibrado priorizando HAGS na GPU, memória limpa e DVR desligado.',
     createdAt: Date.now(),
     autoBoostEnabled: true,
+    dnsPrimary: '1.1.1.1',
+    dnsSecondary: '1.0.0.1',
     tweaks: {
-      ultimate_power_plan: true,
       game_mode_hags: true,
+      windowed_games_flip: true,
       auto_standby_purge: true,
       ntfs_last_access: true,
       disable_gamebar_dvr: true,
-      disable_mouse_accel: true,
     },
   },
   {
@@ -92,102 +95,103 @@ const DEFAULT_PROFILES: OptimizationProfile[] = [
   },
 ];
 
-function getHardwareFingerprint(): string {
-  return getDeviceId();
-}
-
-const DEFAULT_AUTO_GAMES: AutoDetectGameEntry[] = [
-  {
-    id: 'preset-cs2',
-    name: 'Counter-Strike 2',
-    exeName: 'cs2.exe',
-    exePath: 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Counter-Strike Global Offensive\\game\\bin\\win64\\cs2.exe',
-    enabled: true,
-    lastTriggeredAt: null,
-  },
-  {
-    id: 'preset-valorant',
-    name: 'VALORANT',
-    exeName: 'VALORANT-Win64-Shipping.exe',
-    exePath: 'C:\\Riot Games\\VALORANT\\live\\ShooterGame\\Binaries\\Win64\\VALORANT-Win64-Shipping.exe',
-    enabled: true,
-    lastTriggeredAt: null,
-  },
-];
-
 let store: PersistedStore = {
   saas: {
     tier: 'FREE',
-    userEmail: 'operador@local.vortex',
+    userEmail: '',
     licenseKeyMasked: null,
-    machineFingerprint: getHardwareFingerprint(),
+    machineFingerprint: getDeviceId(),
     hardwareProfileBadge: 'Detectando hardware...',
     lastCloudSyncAt: null,
     cloudSyncEnabled: false,
     autoStandbyPurgeEnabled: true,
     autoStandbyThresholdPercent: 15,
-    devPreviewSimulated: false,
   },
   profiles: DEFAULT_PROFILES,
   benchmarks: [],
-  autoGames: DEFAULT_AUTO_GAMES,
+  autoGames: [],
   tweakHistory: [],
 };
+
+let initPromise: Promise<void> | null = null;
 
 function getStoreFile(): string {
   return path.join(app.getPath('userData'), 'vortex-state.json');
 }
 
 export async function initSaasStore(hardwareBadge: string): Promise<void> {
-  try {
-    const raw = await fs.readFile(getStoreFile(), 'utf8');
-    const parsed = JSON.parse(raw) as Partial<PersistedStore>;
-    if (parsed.saas) {
-      store.saas = { ...store.saas, ...parsed.saas };
+  initPromise = (async () => {
+    try {
+      const raw = await fs.readFile(getStoreFile(), 'utf8');
+      const parsed = JSON.parse(raw) as Partial<PersistedStore>;
+      if (parsed.saas) {
+        store.saas = { ...store.saas, ...parsed.saas };
+      }
+      if (Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
+        store.profiles = parsed.profiles;
+      }
+      if (Array.isArray(parsed.benchmarks)) {
+        store.benchmarks = parsed.benchmarks;
+      }
+      if (Array.isArray(parsed.autoGames)) {
+        store.autoGames = parsed.autoGames;
+      }
+      if (Array.isArray(parsed.tweakHistory)) {
+        store.tweakHistory = parsed.tweakHistory;
+      }
+    } catch {
+      // primeira execução
     }
-    if (Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
-      store.profiles = parsed.profiles;
-    }
-    if (Array.isArray(parsed.benchmarks)) {
-      store.benchmarks = parsed.benchmarks;
-    }
-    if (Array.isArray(parsed.autoGames)) {
-      store.autoGames = parsed.autoGames;
-    }
-    if (Array.isArray(parsed.tweakHistory)) {
-      store.tweakHistory = parsed.tweakHistory;
-    }
-  } catch {
-    // first launch
-  }
-  const verifiedToken = await loadVerifiedLicenseToken();
-  if (verifiedToken) {
-    const graceRemainingDays = Math.max(
-      0,
-      Math.ceil((verifiedToken.offlineGraceUntil - Date.now()) / (24 * 60 * 60 * 1000))
-    );
-    store.saas = {
-      ...store.saas,
-      tier: 'PRO',
-      userEmail: verifiedToken.email || store.saas.userEmail,
-      licenseKeyMasked: verifiedToken.licenseKeyMasked,
-      cloudSyncEnabled: true,
-      devPreviewSimulated: false,
-      licenseProvider: verifiedToken.provider,
-      offlineGraceUntil: verifiedToken.offlineGraceUntil,
-      offlineGraceDaysRemaining: graceRemainingDays,
-    };
-  } else if (!store.saas.devPreviewSimulated) {
-    store.saas.tier = 'FREE';
-    store.saas.licenseKeyMasked = null;
-    store.saas.cloudSyncEnabled = false;
-    store.saas.offlineGraceUntil = null;
-    store.saas.offlineGraceDaysRemaining = undefined;
-  }
 
-  store.saas.hardwareProfileBadge = hardwareBadge;
-  store.saas.machineFingerprint = getHardwareFingerprint();
-  await persistStore();
+    let verifiedToken = await loadVerifiedLicenseToken();
+    if (verifiedToken && Date.now() - verifiedToken.lastVerifiedAt > SAAS_CONFIG.heartbeatIntervalMs) {
+      const check = await revalidateLicenseOnServer(verifiedToken);
+      if (check.status === 'revoked') {
+        verifiedToken = null;
+      } else if (check.refreshedToken) {
+        verifiedToken = check.refreshedToken;
+      }
+    }
+
+    if (verifiedToken) {
+      const graceRemainingDays = Math.max(
+        0,
+        Math.ceil((verifiedToken.offlineGraceUntil - Date.now()) / (24 * 60 * 60 * 1000))
+      );
+      store.saas = {
+        ...store.saas,
+        tier: 'PRO',
+        userEmail: verifiedToken.email || store.saas.userEmail,
+        licenseKeyMasked: verifiedToken.licenseKeyMasked,
+        cloudSyncEnabled: true,
+        licenseProvider: verifiedToken.provider,
+        offlineGraceUntil: verifiedToken.offlineGraceUntil,
+        offlineGraceDaysRemaining: graceRemainingDays,
+      };
+    } else {
+      store.saas = {
+        ...store.saas,
+        tier: 'FREE',
+        licenseKeyMasked: null,
+        cloudSyncEnabled: false,
+        licenseProvider: undefined,
+        offlineGraceUntil: null,
+        offlineGraceDaysRemaining: undefined,
+      };
+    }
+
+    store.saas.hardwareProfileBadge = hardwareBadge;
+    store.saas.machineFingerprint = getDeviceId();
+    await persistStore();
+  })();
+
+  await initPromise;
+}
+
+export async function ensureSaasInitialized(): Promise<void> {
+  if (initPromise) {
+    await initPromise;
+  }
 }
 
 async function persistStore(): Promise<void> {
@@ -195,7 +199,7 @@ async function persistStore(): Promise<void> {
     await fs.mkdir(app.getPath('userData'), { recursive: true });
     await fs.writeFile(getStoreFile(), JSON.stringify(store, null, 2), 'utf8');
   } catch {
-    // ignore write failure
+    // ignora falha de escrita transitória
   }
 }
 
@@ -204,25 +208,39 @@ export function getSaasState(): SaasState {
 }
 
 export function updateSaasState(patch: Partial<SaasState>): SaasState {
-  store.saas = { ...store.saas, ...patch };
+  // Nunca permite escalonamento de tier via patch de preferências da UI
+  const {
+    tier: _ignoredTier,
+    licenseKeyMasked: _ignoredMask,
+    offlineGraceUntil: _ignoredGrace,
+    offlineGraceDaysRemaining: _ignoredDays,
+    ...safePatch
+  } = patch;
+  store.saas = { ...store.saas, ...safePatch };
   void persistStore();
   return getSaasState();
 }
 
 export async function activateProLicense(
   licenseKey: string,
-  email?: string
+  email = ''
 ): Promise<CommandResult<SaasState>> {
-  const deviceId = getHardwareFingerprint();
-  const validation = await validateLicenseWithProvider(licenseKey, deviceId, email);
+  const deviceId = getDeviceId();
+  const validation = await activateLicenseOnServer({
+    licenseKey,
+    deviceId,
+    hardwareBadge: store.saas.hardwareProfileBadge,
+    email,
+  });
+
   if (!validation.valid) {
     return {
       ok: false,
-      error: validation.error || 'Chave de licença inválida. Utilize XXXX-XXXX-XXXX-XXXX.',
+      error: validation.error || 'Não foi possível validar sua chave de licença.',
     };
   }
 
-  const finalEmail = validation.email?.trim() || email?.trim() || store.saas.userEmail;
+  const finalEmail = validation.email?.trim() || email.trim() || store.saas.userEmail;
   const token = await issueSignedLicenseToken({
     licenseKey,
     email: finalEmail,
@@ -237,23 +255,43 @@ export async function activateProLicense(
     machineFingerprint: deviceId,
     cloudSyncEnabled: true,
     lastCloudSyncAt: Date.now(),
-    devPreviewSimulated: false,
     licenseProvider: token.provider,
     offlineGraceUntil: token.offlineGraceUntil,
-    offlineGraceDaysRemaining: 14,
+    offlineGraceDaysRemaining: SAAS_CONFIG.offlineGraceDays,
   };
   await persistStore();
   return { ok: true, data: getSaasState() };
 }
 
+export async function revalidateCurrentLicense(): Promise<CommandResult<SaasState>> {
+  const token = await loadVerifiedLicenseToken();
+  if (!token) {
+    return { ok: true, data: await deactivateToFree() };
+  }
+  const result = await revalidateLicenseOnServer(token);
+  if (result.status === 'revoked') {
+    return {
+      ok: false,
+      data: await deactivateToFree(),
+      error: 'Esta licença foi revogada ou expirou no servidor.',
+    };
+  }
+  if (result.refreshedToken) {
+    store.saas.offlineGraceUntil = result.refreshedToken.offlineGraceUntil;
+    store.saas.offlineGraceDaysRemaining = SAAS_CONFIG.offlineGraceDays;
+    await persistStore();
+  }
+  return { ok: true, data: getSaasState() };
+}
+
 export async function deactivateToFree(): Promise<SaasState> {
-  await revokeSignedLicenseToken();
+  const currentToken = await loadVerifiedLicenseToken();
+  await deactivateLicenseOnServer(currentToken);
   store.saas = {
     ...store.saas,
     tier: 'FREE',
     licenseKeyMasked: null,
     cloudSyncEnabled: false,
-    devPreviewSimulated: false,
     licenseProvider: undefined,
     offlineGraceUntil: null,
     offlineGraceDaysRemaining: undefined,
@@ -262,20 +300,17 @@ export async function deactivateToFree(): Promise<SaasState> {
   return getSaasState();
 }
 
-export async function simulateTierPreview(tier: SaasTier): Promise<SaasState> {
-  store.saas = {
-    ...store.saas,
-    tier,
-    devPreviewSimulated: true,
-    licenseKeyMasked: tier === 'PRO' ? 'DEV-SIMU-••••-MODE' : null,
-  };
-  await persistStore();
-  return getSaasState();
-}
-
 export async function syncCloudProfiles(): Promise<CommandResult<SaasState>> {
   if (store.saas.tier !== 'PRO') {
-    return { ok: false, error: 'A sincronização em nuvem requer o plano PRO.' };
+    return { ok: false, error: 'A sincronização em nuvem requer a Versão Pro ativa.' };
+  }
+  const token = await loadVerifiedLicenseToken();
+  if (!token) {
+    return { ok: false, error: 'Token de licença não encontrado para sincronização.' };
+  }
+  const syncRes = await syncProfilesToSaasServer(token, store.profiles);
+  if (!syncRes.ok) {
+    return { ok: false, error: syncRes.error };
   }
   store.saas.lastCloudSyncAt = Date.now();
   await persistStore();

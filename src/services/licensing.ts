@@ -1,7 +1,7 @@
-import type { CommandResult, SaasState, SaasTier } from '../types/vortex';
+import type { CommandResult, SaasState } from '../types/vortex';
 
-export const PRO_CHECKOUT_URL =
-  'https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest';
+export const DEFAULT_CHECKOUT_URL =
+  'https://github.com/IgorHenriquedeOliveira/vortex-optimizer#vers%C3%A3o-gratuita-vs-vers%C3%A3o-pro';
 
 export const LICENSE_KEY_PATTERN = /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
 
@@ -15,32 +15,39 @@ export function normalizeLicenseKey(raw: string): string {
 }
 
 export function validateLicenseFormat(key: string): boolean {
-  const cleaned = key.trim().toUpperCase();
-  return LICENSE_KEY_PATTERN.test(cleaned) || cleaned === 'VORTEX-PRO-2026';
+  return LICENSE_KEY_PATTERN.test(key.trim().toUpperCase());
 }
 
 export async function activateLicenseKey(
   licenseKey: string,
-  email?: string
+  email: string
 ): Promise<CommandResult<SaasState>> {
   const cleaned = licenseKey.trim().toUpperCase();
   if (!validateLicenseFormat(cleaned)) {
     return {
       ok: false,
-      error: 'Formato de chave inválido. Utilize XXXX-XXXX-XXXX-XXXX (ex.: VRTX-9400-COMP-2026).',
+      error: 'Formato de chave inválido. Utilize XXXX-XXXX-XXXX-XXXX.',
     };
   }
-  return window.vortexAPI.activateProLicense(cleaned, email);
+  return window.vortexAPI.activateProLicense(cleaned, email.trim());
 }
 
-export async function simulateLicenseTier(tier: SaasTier): Promise<SaasState> {
-  return window.vortexAPI.simulateTierPreview(tier);
-}
+export async function openExternalCheckout(): Promise<void> {
+  let targetUrl = DEFAULT_CHECKOUT_URL;
+  try {
+    if (typeof window.vortexAPI?.getCheckoutUrl === 'function') {
+      const configured = await window.vortexAPI.getCheckoutUrl();
+      if (configured && configured.startsWith('https://')) {
+        targetUrl = configured;
+      }
+    }
+  } catch {
+    // usa fallback padrão
+  }
 
-export function openExternalCheckout(): void {
   if (typeof window.vortexAPI?.openExternalUrl === 'function') {
-    void window.vortexAPI.openExternalUrl(PRO_CHECKOUT_URL);
+    await window.vortexAPI.openExternalUrl(targetUrl);
     return;
   }
-  window.open(PRO_CHECKOUT_URL, '_blank', 'noopener,noreferrer');
+  window.open(targetUrl, '_blank', 'noopener,noreferrer');
 }
