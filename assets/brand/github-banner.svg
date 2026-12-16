@@ -86,6 +86,11 @@
     </text>
   </g>
 
+  <!-- Assinatura minimalista do autor -->
+  <text x="434" y="442" fill="#6E7687" font-family="Inter, system-ui, -apple-system, sans-serif" font-weight="400" font-size="12" letter-spacing="0.4">
+    by Igor Henrique de Oliveira
+  </text>
+
   <!-- Rodapé técnico -->
   <line x1="32" y1="548" x2="1248" y2="548" stroke="#22262F" stroke-width="1"/>
   <text x="64" y="582" fill="#5A5A64" font-family="JetBrains Mono, Consolas, monospace" font-size="12">
