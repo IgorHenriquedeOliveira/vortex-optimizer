@@ -5,6 +5,15 @@ import { encodePowerShellCommand, runElevatedPowerShell, runPowerShell, runBinar
 
 let timerHolderProcess: ChildProcess | null = null;
 let desiredTimerMs: number | null = null;
+let cachedTimerInfo: { data: TimerResolutionInfo; cachedAt: number } | null = null;
+
+export function getTimerHolderState(): { vortexLockActive: boolean; desiredTimerMs: number | null } {
+  const alive = timerHolderProcess !== null && timerHolderProcess.exitCode === null;
+  return {
+    vortexLockActive: alive,
+    desiredTimerMs: alive ? desiredTimerMs : null,
+  };
+}
 
 function getNativeExePath(): string | null {
   const candidates = [
@@ -28,18 +37,34 @@ export interface TimerResolutionInfo {
 }
 
 export async function queryTimerResolution(): Promise<TimerResolutionInfo> {
+  const holderAlive = timerHolderProcess !== null && timerHolderProcess.exitCode === null;
+  if (holderAlive && desiredTimerMs) {
+    return {
+      currentMs: desiredTimerMs,
+      minMs: cachedTimerInfo?.data.minMs ?? 15.63,
+      maxMs: cachedTimerInfo?.data.maxMs ?? 0.5,
+      vortexLockActive: true,
+    };
+  }
+
+  if (cachedTimerInfo && Date.now() - cachedTimerInfo.cachedAt < 5000) {
+    return cachedTimerInfo.data;
+  }
+
   const nativeExe = getNativeExePath();
   if (nativeExe) {
     const res = await runBinary(nativeExe, ['query-timer']);
     if (res.ok) {
       try {
         const parsed = JSON.parse(res.stdout) as { minMs: number; maxMs: number; currentMs: number };
-        return {
+        const info = {
           currentMs: Number((desiredTimerMs ?? parsed.currentMs).toFixed(2)),
           minMs: Number(parsed.minMs.toFixed(2)),
           maxMs: Number(parsed.maxMs.toFixed(2)),
           vortexLockActive: timerHolderProcess !== null,
         };
+        cachedTimerInfo = { data: info, cachedAt: Date.now() };
+        return info;
       } catch {
         // fallback below
       }
@@ -65,13 +90,14 @@ Write-Output ("$status|" + [math]::Round($min / 10000.0, 2) + "|" + [math]::Roun
     const minMs = parseFloat(parts[1]) || 15.6;
     const maxMs = parseFloat(parts[2]) || 0.5;
     const currentMs = parseFloat(parts[3]) || 1.0;
-    const holderAlive = timerHolderProcess !== null && timerHolderProcess.exitCode === null;
-    return {
+    const info = {
       currentMs: holderAlive && desiredTimerMs ? desiredTimerMs : currentMs,
       minMs,
       maxMs,
       vortexLockActive: holderAlive,
     };
+    cachedTimerInfo = { data: info, cachedAt: Date.now() };
+    return info;
   }
   return {
     currentMs: 1.0,

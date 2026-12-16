@@ -12,7 +12,7 @@ import type {
   TweakStatus,
 } from '../../src/types/vortex';
 import { scanCleanerCategories } from './cleaner';
-import { queryRegValue, runBinary, runElevatedPowerShell, runPowerShell } from './exec';
+import { runBinary, runElevatedPowerShell, runPowerShell } from './exec';
 import { purgeStandbyMemory, queryTimerResolution, setHighPrecisionTimer } from './nativeBridge';
 import { getNetworkAdapters } from './network';
 import {
@@ -467,31 +467,21 @@ ${boostState.suspendedServices.map((s) => `Start-Service -Name "${s}" -ErrorActi
   }
 }
 
-export async function queryAllTweaks(): Promise<TweakStatus[]> {
-  const saas = getSaasState();
+let inFlightTweaksQuery: Promise<TweakStatus[]> | null = null;
 
-  const [
-    sysStateRes,
-    win32Prio,
-    powerThrot,
-    mmcssResp,
-    hwSch,
-    gameMode,
-    mpoVal,
-    flipUser,
-    gameDvr,
-    appCapture,
-    menuDelay,
-    dwmTrans,
-    chromeBg,
-    globalTimer,
-    vbsVal,
-    activeHrs,
-    mouseSpeed,
-    csrssPrio,
-    timerInfo,
-  ] = await Promise.all([
-    runPowerShell(`
+export async function queryAllTweaks(): Promise<TweakStatus[]> {
+  if (inFlightTweaksQuery) return inFlightTweaksQuery;
+
+  inFlightTweaksQuery = (async () => {
+    const saas = getSaasState();
+
+    const batchScript = `
+$ErrorActionPreference = 'SilentlyContinue'
+function Get-RegVal($key, $name) {
+  $v = [Microsoft.Win32.Registry]::GetValue($key, $name, $null)
+  if ($null -eq $v) { return '' }
+  return [string]$v
+}
 $plan = (powercfg.exe /getactivescheme) 2>$null
 $isUlt = ($plan -match 'Ultimate Performance') -or ($plan -match 'Desempenho M') -or ($plan -match 'e9a42b02-d5df-448d-aa00-03f14749eb61')
 $park = (powercfg.exe /query SCHEME_CURRENT SUB_PROCESSOR CPMINCORES 2>$null | Select-String 'Current AC Power Setting Index').Line
@@ -499,98 +489,141 @@ $parkHex = if ($park -match '0x([0-9a-fA-F]+)') { [Convert]::ToInt32($Matches[1]
 $usb = (powercfg.exe /query SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 2>$null | Select-String 'Current AC Power Setting Index').Line
 $usbVal = if ($usb -match '0x([0-9a-fA-F]+)') { [Convert]::ToInt32($Matches[1], 16) } else { 1 }
 $ntfs = (fsutil behavior query disablelastaccess 2>$null)
-$ntfsDisabled = $ntfs -match '=\\s*1' -or $ntfs -match '=\\s*3'
+$ntfsDisabled = ($ntfs -match '=\\s*1') -or ($ntfs -match '=\\s*3')
 $sysmain = (Get-Service SysMain -ErrorAction SilentlyContinue).StartType -eq 'Disabled'
 $diag = (Get-Service DiagTrack -ErrorAction SilentlyContinue).StartType -eq 'Disabled'
 $hib = -not (Test-Path "$env:SystemDrive\\hiberfil.sys")
 $bcd = (bcdedit.exe /enum '{current}' 2>$null)
 $bcdClean = -not ($bcd -match 'useplatformclock' -or $bcd -match 'disabledynamictick')
-Write-Output "$isUlt|$parkHex|$usbVal|$ntfsDisabled|$sysmain|$diag|$hib|$bcdClean"
-`, 7000),
-    queryRegValue('HKLM\\SYSTEM\\CurrentControlSet\\Control\\PriorityControl', 'Win32PrioritySeparation'),
-    queryRegValue('HKLM\\SYSTEM\\CurrentControlSet\\Control\\Power\\PowerThrottling', 'PowerThrottlingOff'),
-    queryRegValue('HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile', 'SystemResponsiveness'),
-    queryRegValue('HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers', 'HwSchMode'),
-    queryRegValue('HKCU\\Software\\Microsoft\\GameBar', 'AutoGameModeEnabled'),
-    queryRegValue('HKLM\\SOFTWARE\\Microsoft\\Windows\\Dwm', 'OverlayTestMode'),
-    queryRegValue('HKCU\\Software\\Microsoft\\DirectX\\UserGpuPreferences', 'DirectXUserGlobalSettings'),
-    queryRegValue('HKCU\\System\\GameConfigStore', 'GameDVR_Enabled'),
-    queryRegValue('HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR', 'AppCaptureEnabled'),
-    queryRegValue('HKCU\\Control Panel\\Desktop', 'MenuShowDelay'),
-    queryRegValue('HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize', 'EnableTransparency'),
-    queryRegValue('HKLM\\SOFTWARE\\Policies\\Google\\Chrome', 'BackgroundModeEnabled'),
-    queryRegValue('HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\kernel', 'GlobalTimerResolutionRequests'),
-    queryRegValue('HKLM\\SYSTEM\\CurrentControlSet\\Control\\DeviceGuard', 'EnableVirtualizationBasedSecurity'),
-    queryRegValue('HKLM\\SOFTWARE\\Microsoft\\WindowsUpdate\\UX\\Settings', 'ActiveHoursStart'),
-    queryRegValue('HKCU\\Control Panel\\Mouse', 'MouseSpeed'),
-    queryRegValue('HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\csrss.exe\\PerfOptions', 'CpuPriorityClass'),
-    queryTimerResolution(),
-  ]);
 
-  const parts = sysStateRes.ok ? sysStateRes.stdout.split('|') : [];
-  const isUlt = parts[0] === 'True';
-  const minCores = Number(parts[1] ?? 5);
-  const usbSuspend = Number(parts[2] ?? 1);
-  const ntfsOff = parts[3] === 'True';
-  const sysMainOff = parts[4] === 'True';
-  const diagOff = parts[5] === 'True';
-  const hibOff = parts[6] === 'True';
-  const bcdClean = parts[7] === 'True';
+$out = [PSCustomObject]@{
+  isUlt = [bool]$isUlt
+  minCores = [int]$parkHex
+  usbSuspend = [int]$usbVal
+  ntfsOff = [bool]$ntfsDisabled
+  sysMainOff = [bool]$sysmain
+  diagOff = [bool]$diag
+  hibOff = [bool]$hib
+  bcdClean = [bool]$bcdClean
+  win32Prio = Get-RegVal 'HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Control\\PriorityControl' 'Win32PrioritySeparation'
+  powerThrot = Get-RegVal 'HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Control\\Power\\PowerThrottling' 'PowerThrottlingOff'
+  mmcssResp = Get-RegVal 'HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile' 'SystemResponsiveness'
+  hwSch = Get-RegVal 'HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers' 'HwSchMode'
+  gameMode = Get-RegVal 'HKEY_CURRENT_USER\\Software\\Microsoft\\GameBar' 'AutoGameModeEnabled'
+  mpoVal = Get-RegVal 'HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows\\Dwm' 'OverlayTestMode'
+  flipUser = Get-RegVal 'HKEY_CURRENT_USER\\Software\\Microsoft\\DirectX\\UserGpuPreferences' 'DirectXUserGlobalSettings'
+  gameDvr = Get-RegVal 'HKEY_CURRENT_USER\\System\\GameConfigStore' 'GameDVR_Enabled'
+  appCapture = Get-RegVal 'HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR' 'AppCaptureEnabled'
+  menuDelay = Get-RegVal 'HKEY_CURRENT_USER\\Control Panel\\Desktop' 'MenuShowDelay'
+  dwmTrans = Get-RegVal 'HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize' 'EnableTransparency'
+  chromeBg = Get-RegVal 'HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Google\\Chrome' 'BackgroundModeEnabled'
+  globalTimer = Get-RegVal 'HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\kernel' 'GlobalTimerResolutionRequests'
+  vbsVal = Get-RegVal 'HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Control\\DeviceGuard' 'EnableVirtualizationBasedSecurity'
+  activeHrs = Get-RegVal 'HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\WindowsUpdate\\UX\\Settings' 'ActiveHoursStart'
+  mouseSpeed = Get-RegVal 'HKEY_CURRENT_USER\\Control Panel\\Mouse' 'MouseSpeed'
+  csrssPrio = Get-RegVal 'HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\csrss.exe\\PerfOptions' 'CpuPriorityClass'
+}
+$out | ConvertTo-Json -Compress
+`;
 
-  const prioNum = win32Prio ? parseInt(win32Prio, 16) : 2;
-  const powerThrotOff = powerThrot === '0x1';
-  const mmcssOn = mmcssResp === '0x0';
-  const hagsOn = hwSch === '0x2' && (gameMode === null || gameMode === '0x1');
-  const mpoOff = mpoVal === '0x5';
-  const flipOn = Boolean(flipUser && flipUser.includes('SwapEffectUpgradeEnable=1'));
-  const dvrOff = gameDvr === '0x0' && appCapture === '0x0';
-  const menuZero = menuDelay === '0';
-  const dwmTransOff = dwmTrans === '0x0';
-  const chromiumOff = chromeBg === '0x0';
-  const globalTimerOn = globalTimer === '0x1';
-  const vbsOff = vbsVal === '0x0';
-  const activeHrsOn = activeHrs === '0x12';
-  const mouseAccelOff = mouseSpeed === '0';
-  const csrssHigh = csrssPrio === '0x4';
-  const timer05 = timerInfo.currentMs <= 0.6;
+    const [batchRes, timerInfo] = await Promise.all([
+      runPowerShell(batchScript, 7000),
+      queryTimerResolution(),
+    ]);
 
-  const statusMap: Record<string, { enabled: boolean; label: string }> = {
-    ultimate_power_plan: { enabled: isUlt, label: isUlt ? 'Desempenho Máximo' : 'Padrão' },
-    disable_core_parking: { enabled: minCores >= 100, label: `${minCores}% Ativos` },
-    win32_priority_separation: { enabled: prioNum === 0x26, label: `0x${prioNum.toString(16)}` },
-    power_throttling_off: { enabled: powerThrotOff, label: powerThrotOff ? 'Desativado' : 'Padrão' },
-    mmcss_gaming_priority: { enabled: mmcssOn, label: mmcssOn ? '0% Reserva' : '20% Padrão' },
-    game_mode_hags: { enabled: hagsOn, label: hagsOn ? 'HAGS Ativo' : 'Padrão' },
-    disable_mpo: { enabled: mpoOff, label: mpoOff ? 'MPO Off' : 'MPO Ativo' },
-    windowed_games_flip: { enabled: flipOn, label: flipOn ? 'Flip Model' : 'Padrão' },
-    disable_gamebar_dvr: { enabled: dvrOff, label: dvrOff ? 'Desativado' : 'Ativo' },
-    auto_standby_purge: {
-      enabled: saas.autoStandbyPurgeEnabled,
-      label: saas.autoStandbyPurgeEnabled ? `<${saas.autoStandbyThresholdPercent}%` : 'Manual',
-    },
-    ntfs_last_access: { enabled: ntfsOff, label: ntfsOff ? 'Desativado' : 'Ativo' },
-    disable_sysmain: { enabled: sysMainOff, label: sysMainOff ? 'Desativado' : 'Ativo' },
-    disable_hibernation: { enabled: hibOff, label: hibOff ? 'Desativada' : 'Ativa' },
-    remove_menu_delay: { enabled: menuZero, label: menuZero ? '0 ms' : `${menuDelay ?? '400'} ms` },
-    disable_dwm_transparency: { enabled: dwmTransOff, label: dwmTransOff ? 'Desativada' : 'Ativa' },
-    disable_diagtrack: { enabled: diagOff, label: diagOff ? 'Suprimido' : 'Ativo' },
-    disable_chromium_throttling: { enabled: chromiumOff, label: chromiumOff ? 'Bloqueado' : 'Padrão' },
-    global_timer_win11: { enabled: globalTimerOn, label: globalTimerOn ? 'Global Ativo' : 'Por Processo' },
-    disable_vbs_hvci: { enabled: vbsOff, label: vbsOff ? 'VBS Off' : 'VBS Ativo' },
-    usb_selective_suspend: { enabled: usbSuspend === 0, label: usbSuspend === 0 ? 'Sem Suspensão' : 'Suspensão Ativa' },
-    bcdedit_clean_hpet: { enabled: bcdClean, label: bcdClean ? 'TSC Nativo' : 'Override Antigo' },
-    win_update_active_hours: { enabled: activeHrsOn, label: activeHrsOn ? '18h–02h' : 'Padrão' },
-    timer_resolution_05ms: { enabled: timer05, label: `${timerInfo.currentMs.toFixed(2)} ms` },
-    disable_mouse_accel: { enabled: mouseAccelOff, label: mouseAccelOff ? '1:1 Linear' : 'Curva Windows' },
-    csrss_high_priority: { enabled: csrssHigh, label: csrssHigh ? 'Alta (4)' : 'Normal' },
-  };
+    let d: Record<string, unknown> = {};
+    if (batchRes.ok && batchRes.stdout) {
+      try {
+        d = JSON.parse(batchRes.stdout) as Record<string, unknown>;
+      } catch {
+        d = {};
+      }
+    }
 
-  return TWEAK_DEFINITIONS.map((def) => ({
-    ...def,
-    enabled: statusMap[def.id]?.enabled ?? false,
-    supported: true,
-    currentValueLabel: statusMap[def.id]?.label ?? 'Desconhecido',
-  }));
+    const str = (k: string): string | null => {
+      const v = d[k];
+      if (v === undefined || v === null || v === '') return null;
+      return String(v);
+    };
+    const asNum = (v: string | null): number | null => {
+      if (v === null) return null;
+      const n = Number(v);
+      return Number.isFinite(n) ? n : null;
+    };
+
+    const isUlt = Boolean(d.isUlt);
+    const minCores = typeof d.minCores === 'number' ? d.minCores : 5;
+    const usbSuspend = typeof d.usbSuspend === 'number' ? d.usbSuspend : 1;
+    const ntfsOff = Boolean(d.ntfsOff);
+    const sysMainOff = Boolean(d.sysMainOff);
+    const diagOff = Boolean(d.diagOff);
+    const hibOff = Boolean(d.hibOff);
+    const bcdClean = d.bcdClean !== false;
+
+    const prioNum = asNum(str('win32Prio')) ?? 2;
+    const powerThrotOff = asNum(str('powerThrot')) === 1;
+    const mmcssOn = asNum(str('mmcssResp')) === 0;
+    const gmRaw = asNum(str('gameMode'));
+    const hagsOn = asNum(str('hwSch')) === 2 && (gmRaw === null || gmRaw === 1);
+    const mpoOff = asNum(str('mpoVal')) === 5;
+    const flipUser = str('flipUser');
+    const flipOn = Boolean(flipUser && flipUser.includes('SwapEffectUpgradeEnable=1'));
+    const dvrOff = asNum(str('gameDvr')) === 0 && asNum(str('appCapture')) === 0;
+    const menuDelay = str('menuDelay');
+    const menuZero = menuDelay === '0';
+    const dwmTransOff = asNum(str('dwmTrans')) === 0;
+    const chromiumOff = asNum(str('chromeBg')) === 0;
+    const globalTimerOn = asNum(str('globalTimer')) === 1;
+    const vbsOff = asNum(str('vbsVal')) === 0;
+    const activeHrsOn = asNum(str('activeHrs')) === 18;
+    const mouseAccelOff = str('mouseSpeed') === '0';
+    const csrssHigh = asNum(str('csrssPrio')) === 4;
+    const timer05 = timerInfo.currentMs <= 0.6;
+
+    const statusMap: Record<string, { enabled: boolean; label: string }> = {
+      ultimate_power_plan: { enabled: isUlt, label: isUlt ? 'Desempenho Máximo' : 'Padrão' },
+      disable_core_parking: { enabled: minCores >= 100, label: `${minCores}% Ativos` },
+      win32_priority_separation: { enabled: prioNum === 0x26, label: `0x${prioNum.toString(16)}` },
+      power_throttling_off: { enabled: powerThrotOff, label: powerThrotOff ? 'Desativado' : 'Padrão' },
+      mmcss_gaming_priority: { enabled: mmcssOn, label: mmcssOn ? '0% Reserva' : '20% Padrão' },
+      game_mode_hags: { enabled: hagsOn, label: hagsOn ? 'HAGS Ativo' : 'Padrão' },
+      disable_mpo: { enabled: mpoOff, label: mpoOff ? 'MPO Off' : 'MPO Ativo' },
+      windowed_games_flip: { enabled: flipOn, label: flipOn ? 'Flip Model' : 'Padrão' },
+      disable_gamebar_dvr: { enabled: dvrOff, label: dvrOff ? 'Desativado' : 'Ativo' },
+      auto_standby_purge: {
+        enabled: saas.autoStandbyPurgeEnabled,
+        label: saas.autoStandbyPurgeEnabled ? `<${saas.autoStandbyThresholdPercent}%` : 'Manual',
+      },
+      ntfs_last_access: { enabled: ntfsOff, label: ntfsOff ? 'Desativado' : 'Ativo' },
+      disable_sysmain: { enabled: sysMainOff, label: sysMainOff ? 'Desativado' : 'Ativo' },
+      disable_hibernation: { enabled: hibOff, label: hibOff ? 'Desativada' : 'Ativa' },
+      remove_menu_delay: { enabled: menuZero, label: menuZero ? '0 ms' : `${menuDelay ?? '400'} ms` },
+      disable_dwm_transparency: { enabled: dwmTransOff, label: dwmTransOff ? 'Desativada' : 'Ativa' },
+      disable_diagtrack: { enabled: diagOff, label: diagOff ? 'Suprimido' : 'Ativo' },
+      disable_chromium_throttling: { enabled: chromiumOff, label: chromiumOff ? 'Bloqueado' : 'Padrão' },
+      global_timer_win11: { enabled: globalTimerOn, label: globalTimerOn ? 'Global Ativo' : 'Por Processo' },
+      disable_vbs_hvci: { enabled: vbsOff, label: vbsOff ? 'VBS Off' : 'VBS Ativo' },
+      usb_selective_suspend: { enabled: usbSuspend === 0, label: usbSuspend === 0 ? 'Sem Suspensão' : 'Suspensão Ativa' },
+      bcdedit_clean_hpet: { enabled: bcdClean, label: bcdClean ? 'TSC Nativo' : 'Override Antigo' },
+      win_update_active_hours: { enabled: activeHrsOn, label: activeHrsOn ? '18h–02h' : 'Padrão' },
+      timer_resolution_05ms: { enabled: timer05, label: `${timerInfo.currentMs.toFixed(2)} ms` },
+      disable_mouse_accel: { enabled: mouseAccelOff, label: mouseAccelOff ? '1:1 Linear' : 'Curva Windows' },
+      csrss_high_priority: { enabled: csrssHigh, label: csrssHigh ? 'Alta (4)' : 'Normal' },
+    };
+
+    return TWEAK_DEFINITIONS.map((def) => ({
+      ...def,
+      enabled: statusMap[def.id]?.enabled ?? false,
+      supported: true,
+      currentValueLabel: statusMap[def.id]?.label ?? 'Desconhecido',
+    }));
+  })();
+
+  try {
+    return await inFlightTweaksQuery;
+  } finally {
+    inFlightTweaksQuery = null;
+  }
 }
 
 export function getTweakHistory(): TweakHistoryEntry[] {

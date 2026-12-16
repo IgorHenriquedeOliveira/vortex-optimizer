@@ -2,7 +2,7 @@ import { app } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { BackupSnapshot, CommandResult } from '../../src/types/vortex';
-import { runBinary, runElevatedPowerShell, runPowerShell } from './exec';
+import { runElevatedPowerShell, runPowerShell } from './exec';
 
 const REGISTRY_BACKUP_KEYS: { alias: string; key: string }[] = [
   { alias: 'win32_priority_control', key: 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\PriorityControl' },
@@ -47,26 +47,6 @@ async function ensureBackupsDir(): Promise<void> {
   await fs.mkdir(getBackupsDir(), { recursive: true });
 }
 
-async function captureServiceStartTypes(): Promise<Record<string, string>> {
-  const res = await runPowerShell(
-    `
-$map = @{}
-foreach ($name in @('SysMain','DiagTrack','WSearch','MapsBroker')) {
-  $svc = Get-Service -Name $name -ErrorAction SilentlyContinue
-  if ($svc) { $map[$name] = [string]$svc.StartType }
-}
-$map | ConvertTo-Json -Compress
-`,
-    4000
-  );
-  if (!res.ok || !res.stdout) return {};
-  try {
-    return JSON.parse(res.stdout) as Record<string, string>;
-  } catch {
-    return {};
-  }
-}
-
 export async function listBackups(): Promise<BackupSnapshot[]> {
   await ensureBackupsDir();
   try {
@@ -83,13 +63,23 @@ async function saveBackupIndex(list: BackupSnapshot[]): Promise<void> {
   await fs.writeFile(getMetadataPath(), JSON.stringify(list, null, 2), 'utf8');
 }
 
+let baselineSnapshotPromise: Promise<BackupSnapshot | null> | null = null;
+
 export async function ensureBaselineSnapshot(): Promise<BackupSnapshot | null> {
   const existing = await listBackups();
   if (existing.length > 0) {
     return existing[0];
   }
-  const created = await createSafetySnapshot('Snapshot Inicial do Sistema', false);
-  return created.ok && created.data ? created.data : null;
+  if (baselineSnapshotPromise) return baselineSnapshotPromise;
+  baselineSnapshotPromise = (async () => {
+    try {
+      const created = await createSafetySnapshot('Snapshot Inicial do Sistema', false);
+      return created.ok && created.data ? created.data : null;
+    } finally {
+      baselineSnapshotPromise = null;
+    }
+  })();
+  return baselineSnapshotPromise;
 }
 
 export async function createSafetySnapshot(
@@ -105,19 +95,43 @@ export async function createSafetySnapshot(
 
   const regFiles: string[] = [];
   let totalSizeBytes = 0;
-  const [serviceStates] = await Promise.all([captureServiceStartTypes()]);
+
+  // Exporta todas as 21 hives em uma única chamada em lote ao invés de 21 processos separados
+  const exportLines = REGISTRY_BACKUP_KEYS.map((item) => {
+    const outFile = path.join(snapFolder, `${item.alias}.reg`).replace(/'/g, "''");
+    return `reg.exe export '${item.key}' '${outFile}' /y 2>$null | Out-Null`;
+  }).join('\n');
+
+  const batchScript = `
+$ErrorActionPreference = 'Continue'
+$map = @{}
+foreach ($name in @('SysMain','DiagTrack','WSearch','MapsBroker')) {
+  $svc = Get-Service -Name $name -ErrorAction SilentlyContinue
+  if ($svc) { $map[$name] = [string]$svc.StartType }
+}
+${exportLines}
+$map | ConvertTo-Json -Compress
+`;
+  const batchRes = await runPowerShell(batchScript, 15000);
+  let serviceStates: Record<string, string> = {};
+  if (batchRes.ok && batchRes.stdout) {
+    try {
+      serviceStates = JSON.parse(batchRes.stdout) as Record<string, string>;
+    } catch {
+      serviceStates = {};
+    }
+  }
 
   for (const item of REGISTRY_BACKUP_KEYS) {
     const outFile = path.join(snapFolder, `${item.alias}.reg`);
-    const res = await runBinary('reg.exe', ['export', item.key, outFile, '/y']);
-    if (res.ok) {
-      regFiles.push(outFile);
-      try {
-        const stat = await fs.stat(outFile);
+    try {
+      const stat = await fs.stat(outFile);
+      if (stat.size > 0) {
+        regFiles.push(outFile);
         totalSizeBytes += stat.size;
-      } catch {
-        // ignora falha de leitura de tamanho
       }
+    } catch {
+      // chave opcional inexistente nesta máquina
     }
   }
 

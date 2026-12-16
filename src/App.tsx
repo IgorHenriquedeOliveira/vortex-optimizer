@@ -75,11 +75,10 @@ export const App: React.FC = () => {
   }, []);
 
   const loadInitialData = useCallback(async () => {
-    const [boost, games, tweakList, histList, snapList, saasInfo, profList, benches] =
+    const [boost, games, histList, snapList, saasInfo, profList, benches] =
       await Promise.all([
         window.vortexAPI.getGameBoostState(),
         window.vortexAPI.getAutoGames(),
-        window.vortexAPI.getTweaks(),
         window.vortexAPI.getTweakHistory(),
         window.vortexAPI.getBackups(),
         window.vortexAPI.getSaasState(),
@@ -89,42 +88,58 @@ export const App: React.FC = () => {
 
     setBoostState(boost);
     setAutoGames(games);
-    setTweaks(tweakList);
     setTweakHistory(histList);
     setBackups(snapList);
     setSaas(saasInfo);
     setProfiles(profList);
     setBenchHistory(benches);
+
+    // Consulta estado dos parâmetros do sistema logo após o primeiro render para abertura instantânea
+    window.setTimeout(async () => {
+      try {
+        setTweaks(await window.vortexAPI.getTweaks());
+      } catch {
+        // ignora falha transitória
+      }
+    }, 200);
   }, []);
 
   useEffect(() => {
     void loadInitialData();
   }, [loadInitialData]);
 
-  // Telemetria ao vivo a cada 1000ms
+  // Telemetria não-sobreposta (agenda próximo ciclo somente após concluir o atual)
   useEffect(() => {
     let mounted = true;
+    let timerId: number | null = null;
+
     const poll = async () => {
       try {
-        const snap = await window.vortexAPI.getTelemetry();
+        const [snap, boost] = await Promise.all([
+          window.vortexAPI.getTelemetry(),
+          window.vortexAPI.getGameBoostState(),
+        ]);
         if (!mounted) return;
         setTelemetry(snap);
+        setBoostState(boost);
         setCpuHistory((prev) => [...prev, snap.cpu.loadPercent].slice(-28));
         setGpuHistory((prev) => [...prev, snap.gpu.loadPercent ?? 0].slice(-28));
         setRamHistory((prev) => [...prev, snap.memory.usagePercent].slice(-28));
         setDiskHistory((prev) => [...prev, snap.disk.usagePercent].slice(-28));
-
-        const boost = await window.vortexAPI.getGameBoostState();
-        if (mounted) setBoostState(boost);
       } catch {
         // ignora falha transitória
+      } finally {
+        if (mounted) {
+          const delayMs = document.hidden ? 4500 : 1500;
+          timerId = window.setTimeout(poll, delayMs);
+        }
       }
     };
+
     void poll();
-    const id = window.setInterval(poll, 1000);
     return () => {
       mounted = false;
-      window.clearInterval(id);
+      if (timerId !== null) window.clearTimeout(timerId);
     };
   }, []);
 

@@ -76,7 +76,7 @@ import {
   listBackups,
   restoreWindowsDefaults,
 } from './services/safetyVault';
-import { collectTelemetrySnapshot, getSystemStatusSummary } from './services/telemetry';
+import { collectTelemetrySnapshot, getSystemStatusSummary, stopTelemetryWorker } from './services/telemetry';
 
 let mainWindow: BrowserWindow | null = null;
 let backgroundWatchersInterval: NodeJS.Timeout | null = null;
@@ -167,7 +167,7 @@ function startBackgroundWatchers(): void {
     } catch {
       // ignore watcher cycle error
     }
-  }, 3500);
+  }, 5000);
 }
 
 function registerIpcHandlers(): void {
@@ -401,11 +401,15 @@ app.whenReady().then(() => {
     try {
       const status = await getSystemStatusSummary();
       await initSaasStore(status.hardwareBadge);
-      await ensureBaselineSnapshot();
     } catch {
-      // keep app responsive if baseline init encounters transient delay
+      // keep app responsive if init encounters transient delay
     }
   })();
+
+  // Adia a criação do snapshot inicial em 3.5s para não competir com o primeiro render da UI
+  setTimeout(() => {
+    void ensureBaselineSnapshot().catch(() => {});
+  }, 3500);
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
@@ -414,6 +418,7 @@ app.whenReady().then(() => {
 
 app.on('before-quit', () => {
   if (backgroundWatchersInterval) clearInterval(backgroundWatchersInterval);
+  stopTelemetryWorker();
   stopTimerHolder();
 });
 
