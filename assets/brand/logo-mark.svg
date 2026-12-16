@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <!-- Fundo carbono fosco -->
+  <rect width="512" height="512" rx="96" fill="#0A0B0E"/>
+  <rect x="16" y="16" width="480" height="480" rx="84" stroke="#22262F" stroke-width="4"/>
+
+  <!-- Pinos superiores e inferiores do die do processador -->
+  <g stroke="#F3F4F6" stroke-width="10" stroke-linecap="round">
+    <line x1="176" y1="76" x2="176" y2="112"/>
+    <line x1="229" y1="76" x2="229" y2="112"/>
+    <line x1="283" y1="76" x2="283" y2="112"/>
+    <line x1="336" y1="76" x2="336" y2="112"/>
+
+    <line x1="176" y1="400" x2="176" y2="436"/>
+    <line x1="229" y1="400" x2="229" y2="436"/>
+    <line x1="283" y1="400" x2="283" y2="436"/>
+    <line x1="336" y1="400" x2="336" y2="436"/>
+
+    <!-- Pinos laterais -->
+    <line x1="76" y1="176" x2="112" y2="176"/>
+    <line x1="76" y1="229" x2="112" y2="229"/>
+    <line x1="76" y1="283" x2="112" y2="283"/>
+    <line x1="76" y1="336" x2="112" y2="336"/>
+
+    <line x1="400" y1="176" x2="436" y2="176"/>
+    <line x1="400" y1="229" x2="436" y2="229"/>
+    <line x1="400" y1="283" x2="436" y2="283"/>
+    <line x1="400" y1="336" x2="436" y2="336"/>
+  </g>
+
+  <!-- Contorno externo do encapsulamento do processador -->
+  <rect x="112" y="112" width="288" height="288" rx="36" fill="#111317" stroke="#F3F4F6" stroke-width="12"/>
+  <!-- Contorno interno do die -->
+  <rect x="148" y="148" width="216" height="216" rx="20" fill="#0A0B0E" stroke="#22262F" stroke-width="4"/>
+
+  <!-- Pulso de telemetria de precisão (0.50ms frametime pulse) -->
+  <polyline
+    points="166,264 204,264 222,226 244,312 272,188 296,282 314,264 346,264"
+    stroke="#10B981"
+    stroke-width="14"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Marcador de ponto de disparo -->
+  <circle cx="272" cy="188" r="8" fill="#F3F4F6"/>
+</svg>

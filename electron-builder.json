@@ -1,0 +1,28 @@
+{
+  "appId": "com.vortex.optimizer",
+  "productName": "VORTEX",
+  "directories": {
+    "output": "release"
+  },
+  "files": [
+    "dist/**/*",
+    "dist-electron/**/*",
+    "native/**/*",
+    "assets/**/*"
+  ],
+  "win": {
+    "icon": "assets/brand/icon.png",
+    "target": [
+      {
+        "target": "nsis",
+        "arch": ["x64"]
+      }
+    ],
+    "requestedExecutionLevel": "requireAdministrator"
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "perMachine": true
+  }
+}
