@@ -1,0 +1,1075 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VORTEX — Painel Administrativo de Licenças</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #0a0b0e;
+        --panel: #111317;
+        --elevated: #181b20;
+        --border: #22262f;
+        --border-strong: #2d3340;
+        --text: #f3f4f6;
+        --muted: #8b92a0;
+        --dim: #565d6d;
+        --emerald: #10b981;
+        --emerald-soft: rgba(16, 185, 129, 0.12);
+        --blue: #3b82f6;
+        --blue-soft: rgba(59, 130, 246, 0.12);
+        --amber: #f59e0b;
+        --amber-soft: rgba(245, 158, 11, 0.12);
+        --red: #ef4444;
+        --red-soft: rgba(239, 68, 68, 0.12);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        min-height: 100vh;
+      }
+
+      .mono {
+        font-family: 'JetBrains Mono', monospace;
+        font-variant-numeric: tabular-nums;
+      }
+
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+
+      .topbar {
+        height: 56px;
+        border-bottom: 1px solid var(--border);
+        background: rgba(10, 11, 14, 0.92);
+        backdrop-filter: blur(10px);
+        position: sticky;
+        top: 0;
+        z-index: 20;
+      }
+
+      .topbar-inner {
+        max-width: 1280px;
+        margin: 0 auto;
+        height: 100%;
+        padding: 0 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+        color: var(--text);
+      }
+
+      .brand-title {
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        font-size: 14px;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 8px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 500;
+        border: 1px solid var(--border);
+        background: var(--elevated);
+        color: var(--muted);
+      }
+
+      .badge-emerald {
+        border-color: rgba(16, 185, 129, 0.35);
+        background: var(--emerald-soft);
+        color: var(--emerald);
+      }
+
+      .badge-amber {
+        border-color: rgba(245, 158, 11, 0.35);
+        background: var(--amber-soft);
+        color: var(--amber);
+      }
+
+      .badge-red {
+        border-color: rgba(239, 68, 68, 0.35);
+        background: var(--red-soft);
+        color: var(--red);
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        height: 34px;
+        padding: 0 12px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--elevated);
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        text-decoration: none;
+        transition: border-color 140ms ease, background 140ms ease;
+      }
+
+      .btn:hover:not(:disabled) {
+        border-color: var(--border-strong);
+        background: #1f232b;
+      }
+
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .btn-primary {
+        background: var(--emerald);
+        color: #062117;
+        border-color: var(--emerald);
+        font-weight: 600;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: #12c98d;
+        border-color: #12c98d;
+      }
+
+      .btn-xs {
+        height: 28px;
+        padding: 0 9px;
+        font-size: 12px;
+      }
+
+      .btn-danger {
+        color: var(--red);
+        border-color: rgba(239, 68, 68, 0.25);
+        background: var(--red-soft);
+      }
+
+      .btn-danger:hover:not(:disabled) {
+        border-color: rgba(239, 68, 68, 0.5);
+        background: rgba(239, 68, 68, 0.2);
+      }
+
+      .container {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 28px 24px 64px;
+      }
+
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+      }
+
+      .login-wrap {
+        min-height: calc(100vh - 56px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+
+      .login-card {
+        width: 100%;
+        max-width: 440px;
+        padding: 28px;
+      }
+
+      .field-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+
+      .input,
+      .select {
+        width: 100%;
+        height: 36px;
+        padding: 0 11px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+        font-size: 13px;
+        outline: none;
+        transition: border-color 140ms ease;
+      }
+
+      .input:focus,
+      .select:focus {
+        border-color: var(--emerald);
+      }
+
+      .alert {
+        padding: 12px 14px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        font-size: 12.5px;
+        line-height: 1.5;
+      }
+
+      .alert-amber {
+        border-color: rgba(245, 158, 11, 0.35);
+        background: var(--amber-soft);
+        color: #fcd34d;
+      }
+
+      .alert-red {
+        border-color: rgba(239, 68, 68, 0.35);
+        background: var(--red-soft);
+        color: #fca5a5;
+      }
+
+      .alert-emerald {
+        border-color: rgba(16, 185, 129, 0.35);
+        background: var(--emerald-soft);
+        color: #6ee7b7;
+      }
+
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 20px;
+      }
+
+      .kpi-card {
+        padding: 16px 18px;
+      }
+
+      .kpi-label {
+        font-size: 11.5px;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin-bottom: 8px;
+      }
+
+      .kpi-value {
+        font-size: 26px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+
+      .gen-grid {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr 120px 150px auto;
+        gap: 12px;
+        align-items: end;
+      }
+
+      .tabs {
+        display: inline-flex;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--panel);
+        padding: 3px;
+        gap: 4px;
+      }
+
+      .tab-btn {
+        height: 30px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 12.5px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .tab-btn.active {
+        background: var(--elevated);
+        color: var(--text);
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+
+      th {
+        text-align: left;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+        padding: 11px 14px;
+        border-bottom: 1px solid var(--border);
+        background: rgba(24, 27, 32, 0.55);
+      }
+
+      td {
+        padding: 13px 14px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+
+      tr:last-child td {
+        border-bottom: 0;
+      }
+
+      .device-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 8px;
+        margin: 4px 4px 0 0;
+        border-radius: 4px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        font-size: 11.5px;
+      }
+
+      .toast {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        z-index: 50;
+        padding: 10px 14px;
+        border-radius: 6px;
+        border: 1px solid rgba(16, 185, 129, 0.4);
+        background: #0d1915;
+        color: var(--text);
+        font-size: 12.5px;
+        display: none;
+      }
+
+      .toast.show {
+        display: block;
+      }
+
+      @media (max-width: 960px) {
+        .kpi-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .gen-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <a class="brand" href="./index.html">
+            <svg width="24" height="24" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <rect x="1.5" y="1.5" width="29" height="29" rx="6" stroke="#22262F" stroke-width="1.5" fill="#111317" />
+              <rect x="8" y="8" width="16" height="16" rx="2.5" stroke="#F3F4F6" stroke-width="1.5" />
+              <path d="M10.5 16H13L14.8 11.8L17.2 20.2L19 16H21.5" stroke="#10B981" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="brand-title">VORTEX</span>
+          </a>
+          <span class="badge mono">PAINEL DE LICENÇAS</span>
+          <span id="conn-badge" class="badge badge-emerald mono" style="display: none;">vortex-saas conectado</span>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <a class="btn" href="./index.html">Voltar ao Site</a>
+          <button id="refresh-btn" class="btn" type="button" style="display: none;">Atualizar</button>
+          <button id="logout-btn" class="btn" type="button" style="display: none;">Sair</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- VIEW: LOGIN -->
+    <main id="login-view" class="login-wrap">
+      <section class="card login-card">
+        <div style="margin-bottom: 18px;">
+          <div class="mono" style="font-size: 11px; color: var(--emerald); letter-spacing: 0.08em; text-transform: uppercase;">
+            Acesso Administrativo
+          </div>
+          <h1 style="margin: 6px 0 6px; font-size: 20px; font-weight: 600; letter-spacing: -0.015em;">
+            Gestão de Chaves VORTEX PRO
+          </h1>
+          <p style="margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5;">
+            Gere licenças individuais, desvincule computadores e acompanhe eventos de checkout em tempo real.
+          </p>
+        </div>
+
+        <div class="tabs" style="margin-bottom: 16px; width: 100%;">
+          <button id="mode-pass-btn" class="tab-btn active" type="button" style="flex: 1;">Senha Mestra</button>
+          <button id="mode-email-btn" class="tab-btn" type="button" style="flex: 1;">E-mail Supabase Auth</button>
+        </div>
+
+        <form id="login-form">
+          <div id="auth-email-group" style="display: none; margin-bottom: 12px;">
+            <label class="field-label" for="admin-email">E-mail Administrador</label>
+            <input id="admin-email" class="input" type="email" placeholder="seuemail@dominio.com" autocomplete="username" />
+          </div>
+
+          <div style="margin-bottom: 14px;">
+            <label id="password-label" class="field-label" for="admin-password">Senha Mestra (VORTEX_ADMIN_PASSWORD)</label>
+            <input id="admin-password" class="input mono" type="password" placeholder="••••••••••••" autocomplete="current-password" required />
+          </div>
+
+          <div id="login-error" class="alert alert-red" style="display: none; margin-bottom: 14px;"></div>
+
+          <div id="secret-setup-box" class="alert alert-amber" style="display: none; margin-bottom: 14px;">
+            <div style="font-weight: 600; margin-bottom: 4px;">Configuração inicial necessária no Supabase</div>
+            <div>
+              Adicione a secret <code class="mono">VORTEX_ADMIN_PASSWORD</code> com a senha desejada no painel do Supabase (Edge Functions → Secrets) e tente entrar novamente.
+            </div>
+            <div style="margin-top: 10px;">
+              <a
+                class="btn btn-xs"
+                href="https://supabase.com/dashboard/project/tiplzacefdhzjdfuzxfx/functions/secrets"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Abrir Secrets no Supabase
+              </a>
+            </div>
+          </div>
+
+          <button id="login-submit" class="btn btn-primary" type="submit" style="width: 100%; height: 38px;">
+            Entrar no Painel
+          </button>
+        </form>
+      </section>
+    </main>
+
+    <!-- VIEW: DASHBOARD -->
+    <main id="dash-view" class="container" style="display: none;">
+      <section class="kpi-grid">
+        <div class="card kpi-card">
+          <div class="kpi-label">Total de Chaves</div>
+          <div id="kpi-total" class="kpi-value mono">0</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">Licenças Ativas</div>
+          <div id="kpi-active" class="kpi-value mono" style="color: var(--emerald);">0</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">Revogadas / Bloqueadas</div>
+          <div id="kpi-revoked" class="kpi-value mono" style="color: var(--amber);">0</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">PCs Vinculados (HWID)</div>
+          <div id="kpi-devices" class="kpi-value mono" style="color: var(--blue);">0</div>
+        </div>
+      </section>
+
+      <!-- GERADOR DE CHAVES -->
+      <section class="card" style="padding: 20px; margin-bottom: 20px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 12px; flex-wrap: wrap;">
+          <div>
+            <h2 style="margin: 0; font-size: 15px; font-weight: 600;">Emitir Nova Chave PRO</h2>
+            <p style="margin: 3px 0 0; font-size: 12.5px; color: var(--muted);">
+              A chave já nasce ativa no banco de dados e pronta para colar no aplicativo VORTEX.
+            </p>
+          </div>
+          <span class="badge mono">Formato: VRTX-XXXX-XXXX-XXXX</span>
+        </div>
+
+        <form id="create-form" class="gen-grid">
+          <div>
+            <label class="field-label" for="new-email">E-mail do Usuário</label>
+            <input id="new-email" class="input" type="email" placeholder="jogador@email.com" required />
+          </div>
+          <div>
+            <label class="field-label" for="new-name">Nome / Nick (opcional)</label>
+            <input id="new-name" class="input" type="text" placeholder="Ex: Lucas FPS" />
+          </div>
+          <div>
+            <label class="field-label" for="new-devices">Limite PCs</label>
+            <input id="new-devices" class="input mono" type="number" min="1" max="10" value="1" required />
+          </div>
+          <div>
+            <label class="field-label" for="new-provider">Origem</label>
+            <select id="new-provider" class="select">
+              <option value="manual">Manual / Amigo</option>
+              <option value="kiwify">Kiwify</option>
+              <option value="hotmart">Hotmart</option>
+              <option value="stripe">Stripe</option>
+              <option value="lemonsqueezy">LemonSqueezy</option>
+            </select>
+          </div>
+          <button id="create-btn" class="btn btn-primary" type="submit" style="height: 36px; padding: 0 18px;">
+            Gerar Chave PRO
+          </button>
+        </form>
+
+        <div id="created-banner" class="alert alert-emerald" style="display: none; margin-top: 14px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+            <div>
+              <span style="font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em;">Chave criada com sucesso:</span>
+              <strong id="created-key-text" class="mono" style="margin-left: 8px; font-size: 14px; color: var(--text);"></strong>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button id="copy-created-key" class="btn btn-xs" type="button">Copiar Chave</button>
+              <button id="copy-created-invite" class="btn btn-xs btn-primary" type="button">Copiar Convite WhatsApp / Discord</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TABS + FILTERS -->
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="licenses" type="button">Licenças Emitidas</button>
+          <button class="tab-btn" data-tab="webhooks" type="button">Webhooks de Pagamento</button>
+        </div>
+
+        <div id="license-filters" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <input id="search-input" class="input" type="search" placeholder="Buscar por chave, e-mail ou hardware..." style="width: 260px;" />
+          <select id="status-filter" class="select" style="width: 140px;">
+            <option value="all">Todos status</option>
+            <option value="active">Somente Ativas</option>
+            <option value="revoked">Revogadas</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- TAB: LICENSES -->
+      <section id="tab-licenses" class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Chave de Licença</th>
+                <th>Usuário / Origem</th>
+                <th>Status</th>
+                <th>Dispositivos (HWID)</th>
+                <th style="text-align: right;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="licenses-tbody"></tbody>
+          </table>
+        </div>
+        <div id="licenses-empty" style="display: none; padding: 36px; text-align: center; color: var(--muted); font-size: 13px;">
+          Nenhuma licença encontrada com os filtros atuais.
+        </div>
+      </section>
+
+      <!-- TAB: WEBHOOKS -->
+      <section id="tab-webhooks" class="card" style="display: none;">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Provedor</th>
+                <th>Evento</th>
+                <th>ID Externo</th>
+                <th>Data / Hora</th>
+              </tr>
+            </thead>
+            <tbody id="webhooks-tbody"></tbody>
+          </table>
+        </div>
+        <div id="webhooks-empty" style="display: none; padding: 36px; text-align: center; color: var(--muted); font-size: 13px;">
+          Nenhum evento de webhook recebido ainda. Quando Kiwify, Hotmart, Stripe ou LemonSqueezy enviarem uma compra, os logs aparecerão aqui.
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast mono"></div>
+
+    <script>
+      const SUPABASE_URL = 'https://tiplzacefdhzjdfuzxfx.supabase.co';
+      const ADMIN_API_URL = SUPABASE_URL + '/functions/v1/admin-api';
+      const SUPABASE_ANON_KEY = 'sb_publishable_ux1dWE4Gc8uX6MCuIw6kog_YgEthqtX';
+      const INSTALLER_URL = 'https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest/download/VORTEX-Setup-1.1.1.exe';
+      const SESSION_STORAGE_KEY = 'vortex_admin_session_v1';
+
+      let authMode = 'password'; // 'password' | 'email'
+      let sessionAuth = null; // { type: 'admin-token' | 'jwt', token: string }
+      let cachedLicenses = [];
+      let cachedWebhooks = [];
+      let lastCreatedKey = '';
+
+      const el = (id) => document.getElementById(id);
+
+      function showToast(msg) {
+        const t = el('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => t.classList.remove('show'), 2600);
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatDate(iso) {
+        if (!iso) return '—';
+        try {
+          return new Intl.DateTimeFormat('pt-BR', {
+            dateStyle: 'short',
+            timeStyle: 'short',
+          }).format(new Date(iso));
+        } catch {
+          return iso;
+        }
+      }
+
+      async function apiCall(payload) {
+        const headers = {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_ANON_KEY,
+        };
+        if (sessionAuth?.type === 'admin-token') {
+          headers['x-admin-token'] = sessionAuth.token;
+        } else if (sessionAuth?.type === 'jwt') {
+          headers['Authorization'] = 'Bearer ' + sessionAuth.token;
+        }
+        const res = await fetch(ADMIN_API_URL, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({ ok: false, error: 'Resposta inválida do servidor.' }));
+        return { status: res.status, data };
+      }
+
+      function saveSession(auth) {
+        sessionAuth = auth;
+        sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(auth));
+      }
+
+      function clearSession() {
+        sessionAuth = null;
+        sessionStorage.removeItem(SESSION_STORAGE_KEY);
+        el('dash-view').style.display = 'none';
+        el('login-view').style.display = 'flex';
+        el('refresh-btn').style.display = 'none';
+        el('logout-btn').style.display = 'none';
+        el('conn-badge').style.display = 'none';
+      }
+
+      function showDashboard() {
+        el('login-view').style.display = 'none';
+        el('dash-view').style.display = 'block';
+        el('refresh-btn').style.display = 'inline-flex';
+        el('logout-btn').style.display = 'inline-flex';
+        el('conn-badge').style.display = 'inline-flex';
+      }
+
+      async function loadDashboard() {
+        const { status, data } = await apiCall({ action: 'list' });
+        if (status === 401 || !data.ok) {
+          if (status === 401) {
+            clearSession();
+            return;
+          }
+          showToast(data.error || 'Erro ao carregar dados.');
+          return;
+        }
+        cachedLicenses = data.licenses || [];
+        cachedWebhooks = data.webhooks || [];
+        const stats = data.stats || { total: 0, active: 0, revoked: 0, boundDevices: 0 };
+        el('kpi-total').textContent = stats.total;
+        el('kpi-active').textContent = stats.active;
+        el('kpi-revoked').textContent = stats.revoked;
+        el('kpi-devices').textContent = stats.boundDevices;
+        renderLicenses();
+        renderWebhooks();
+      }
+
+      function renderLicenses() {
+        const q = el('search-input').value.trim().toLowerCase();
+        const st = el('status-filter').value;
+        const filtered = cachedLicenses.filter((item) => {
+          if (st !== 'all' && item.status !== st) return false;
+          if (!q) return true;
+          const devMatch = (item.activations || []).some(
+            (a) =>
+              (a.hardware_badge || '').toLowerCase().includes(q) ||
+              (a.device_id || '').toLowerCase().includes(q)
+          );
+          return (
+            (item.license_key || '').toLowerCase().includes(q) ||
+            (item.customer_email || '').toLowerCase().includes(q) ||
+            (item.customer_name || '').toLowerCase().includes(q) ||
+            devMatch
+          );
+        });
+
+        const tbody = el('licenses-tbody');
+        const empty = el('licenses-empty');
+        if (!filtered.length) {
+          tbody.innerHTML = '';
+          empty.style.display = 'block';
+          return;
+        }
+        empty.style.display = 'none';
+
+        tbody.innerHTML = filtered
+          .map((lic) => {
+            const acts = lic.activations || [];
+            const statusClass =
+              lic.status === 'active' ? 'badge-emerald' : lic.status === 'revoked' ? 'badge-red' : 'badge-amber';
+            const statusLabel =
+              lic.status === 'active' ? 'ATIVA' : lic.status === 'revoked' ? 'REVOGADA' : 'EXPIRADA';
+
+            const devicesHtml = acts.length
+              ? acts
+                  .map(
+                    (d) => `
+                  <div class="device-chip mono">
+                    <span>${escapeHtml(d.hardware_badge || 'PC Windows')}</span>
+                    <span style="color: var(--dim);">${escapeHtml(String(d.device_id || '').slice(0, 8))}</span>
+                    <button
+                      type="button"
+                      class="btn btn-xs"
+                      style="height: 20px; padding: 0 6px; font-size: 11px;"
+                      data-action="unlink-one"
+                      data-id="${escapeHtml(lic.id)}"
+                      data-device="${escapeHtml(d.device_id)}"
+                      title="Desvincular apenas este computador"
+                    >
+                      Desvincular
+                    </button>
+                  </div>
+                `
+                  )
+                  .join('')
+              : '<div style="font-size: 12px; color: var(--dim); margin-top: 4px;">Nenhum PC vinculado ainda</div>';
+
+            return `
+              <tr>
+                <td>
+                  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <code class="mono" style="font-size: 13px; font-weight: 600;">${escapeHtml(lic.license_key)}</code>
+                    <button type="button" class="btn btn-xs" data-action="copy-key" data-key="${escapeHtml(lic.license_key)}">
+                      Copiar
+                    </button>
+                  </div>
+                  <div style="font-size: 11.5px; color: var(--dim); margin-top: 4px;">Criada em ${formatDate(lic.created_at)}</div>
+                </td>
+                <td>
+                  <div style="font-weight: 500;">${escapeHtml(lic.customer_name || 'Sem nome')}</div>
+                  <div style="font-size: 12px; color: var(--muted);">${escapeHtml(lic.customer_email || '—')}</div>
+                  <div style="margin-top: 5px;"><span class="badge mono">${escapeHtml(lic.payment_provider || 'manual')}</span></div>
+                </td>
+                <td>
+                  <span class="badge mono ${statusClass}">${statusLabel}</span>
+                </td>
+                <td>
+                  <div class="mono" style="font-size: 12px;">
+                    ${acts.length} / ${lic.max_devices} PC(s)
+                    <button type="button" class="btn btn-xs" style="height: 22px; margin-left: 6px;" data-action="inc-dev" data-id="${escapeHtml(lic.id)}" data-max="${lic.max_devices}">+1</button>
+                  </div>
+                  <div>${devicesHtml}</div>
+                </td>
+                <td style="text-align: right; white-space: nowrap;">
+                  <div style="display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;">
+                    <button type="button" class="btn btn-xs" data-action="copy-invite" data-key="${escapeHtml(lic.license_key)}">
+                      Convite
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-xs"
+                      data-action="toggle-status"
+                      data-id="${escapeHtml(lic.id)}"
+                      data-next="${lic.status === 'active' ? 'revoked' : 'active'}"
+                    >
+                      ${lic.status === 'active' ? 'Revogar' : 'Reativar'}
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-xs btn-danger"
+                      data-action="delete"
+                      data-id="${escapeHtml(lic.id)}"
+                      data-key="${escapeHtml(lic.license_key)}"
+                    >
+                      Excluir
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      function renderWebhooks() {
+        const tbody = el('webhooks-tbody');
+        const empty = el('webhooks-empty');
+        if (!cachedWebhooks.length) {
+          tbody.innerHTML = '';
+          empty.style.display = 'block';
+          return;
+        }
+        empty.style.display = 'none';
+        tbody.innerHTML = cachedWebhooks
+          .map(
+            (w) => `
+            <tr>
+              <td><span class="badge mono">${escapeHtml(w.provider)}</span></td>
+              <td class="mono" style="font-size: 12px;">${escapeHtml(w.event_type || '—')}</td>
+              <td class="mono" style="font-size: 12px; color: var(--muted);">${escapeHtml(w.event_id)}</td>
+              <td class="mono" style="font-size: 12px; color: var(--muted);">${formatDate(w.created_at)}</td>
+            </tr>
+          `
+          )
+          .join('');
+      }
+
+      function buildInviteText(key) {
+        return [
+          'VORTEX PRO — Instruções de Instalação e Ativação:',
+          `1. Baixe e execute o instalador oficial (Windows 10/11): ${INSTALLER_URL}`,
+          '2. Abra o VORTEX -> menu lateral "Segurança & Licença" -> "Ativar Chave PRO".',
+          `3. Cole sua chave exclusiva: ${key}`,
+        ].join('\n');
+      }
+
+      // Login mode tabs
+      el('mode-pass-btn').addEventListener('click', () => {
+        authMode = 'password';
+        el('mode-pass-btn').classList.add('active');
+        el('mode-email-btn').classList.remove('active');
+        el('auth-email-group').style.display = 'none';
+        el('password-label').textContent = 'Senha Mestra (VORTEX_ADMIN_PASSWORD)';
+      });
+
+      el('mode-email-btn').addEventListener('click', () => {
+        authMode = 'email';
+        el('mode-email-btn').classList.add('active');
+        el('mode-pass-btn').classList.remove('active');
+        el('auth-email-group').style.display = 'block';
+        el('password-label').textContent = 'Senha da conta Supabase Auth';
+      });
+
+      el('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        el('login-error').style.display = 'none';
+        el('secret-setup-box').style.display = 'none';
+        const btn = el('login-submit');
+        btn.disabled = true;
+        btn.textContent = 'Validando...';
+
+        try {
+          const password = el('admin-password').value;
+          if (authMode === 'password') {
+            const { data } = await apiCall({ action: 'login', password });
+            if (!data.ok) {
+              if (data.needsSecretSetup) {
+                el('secret-setup-box').style.display = 'block';
+              }
+              el('login-error').textContent = data.error || 'Falha na autenticação.';
+              el('login-error').style.display = 'block';
+              return;
+            }
+            saveSession({ type: 'admin-token', token: data.token });
+            showDashboard();
+            await loadDashboard();
+          } else {
+            const email = el('admin-email').value.trim();
+            const res = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY },
+              body: JSON.stringify({ email, password }),
+            });
+            const authData = await res.json();
+            if (!res.ok || !authData.access_token) {
+              el('login-error').textContent = authData.error_description || authData.msg || 'Credenciais inválidas.';
+              el('login-error').style.display = 'block';
+              return;
+            }
+            saveSession({ type: 'jwt', token: authData.access_token });
+            const test = await apiCall({ action: 'list' });
+            if (test.status === 401) {
+              clearSession();
+              el('login-error').textContent = 'Usuário autenticado, porém sem permissão app_metadata.role = "admin".';
+              el('login-error').style.display = 'block';
+              return;
+            }
+            showDashboard();
+            cachedLicenses = test.data.licenses || [];
+            cachedWebhooks = test.data.webhooks || [];
+            const stats = test.data.stats || { total: 0, active: 0, revoked: 0, boundDevices: 0 };
+            el('kpi-total').textContent = stats.total;
+            el('kpi-active').textContent = stats.active;
+            el('kpi-revoked').textContent = stats.revoked;
+            el('kpi-devices').textContent = stats.boundDevices;
+            renderLicenses();
+            renderWebhooks();
+          }
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Entrar no Painel';
+        }
+      });
+
+      el('create-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = el('create-btn');
+        btn.disabled = true;
+        try {
+          const email = el('new-email').value.trim();
+          const name = el('new-name').value.trim();
+          const maxDevices = Number(el('new-devices').value || 1);
+          const provider = el('new-provider').value;
+          const { data } = await apiCall({ action: 'create', email, name, maxDevices, provider });
+          if (!data.ok) {
+            showToast(data.error || 'Erro ao gerar chave.');
+            return;
+          }
+          lastCreatedKey = data.license.license_key;
+          el('created-key-text').textContent = lastCreatedKey;
+          el('created-banner').style.display = 'block';
+          el('new-email').value = '';
+          el('new-name').value = '';
+          showToast('Chave gerada: ' + lastCreatedKey);
+          await loadDashboard();
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      el('copy-created-key').addEventListener('click', async () => {
+        if (!lastCreatedKey) return;
+        await navigator.clipboard.writeText(lastCreatedKey);
+        showToast('Chave copiada para a área de transferência.');
+      });
+
+      el('copy-created-invite').addEventListener('click', async () => {
+        if (!lastCreatedKey) return;
+        await navigator.clipboard.writeText(buildInviteText(lastCreatedKey));
+        showToast('Convite completo copiado (pronto para WhatsApp / Discord).');
+      });
+
+      document.querySelectorAll('[data-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-tab]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const tab = btn.dataset.tab;
+          el('tab-licenses').style.display = tab === 'licenses' ? 'block' : 'none';
+          el('license-filters').style.display = tab === 'licenses' ? 'flex' : 'none';
+          el('tab-webhooks').style.display = tab === 'webhooks' ? 'block' : 'none';
+        });
+      });
+
+      el('search-input').addEventListener('input', renderLicenses);
+      el('status-filter').addEventListener('change', renderLicenses);
+      el('refresh-btn').addEventListener('click', loadDashboard);
+      el('logout-btn').addEventListener('click', clearSession);
+
+      el('licenses-tbody').addEventListener('click', async (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+
+        if (action === 'copy-key') {
+          await navigator.clipboard.writeText(btn.dataset.key);
+          showToast('Chave copiada.');
+          return;
+        }
+        if (action === 'copy-invite') {
+          await navigator.clipboard.writeText(buildInviteText(btn.dataset.key));
+          showToast('Convite com link e chave copiado.');
+          return;
+        }
+        if (action === 'unlink-one') {
+          const { data } = await apiCall({
+            action: 'unlink-device',
+            licenseId: btn.dataset.id,
+            deviceId: btn.dataset.device,
+          });
+          if (data.ok) {
+            showToast('Computador desvinculado.');
+            await loadDashboard();
+          } else {
+            showToast(data.error || 'Erro ao desvincular.');
+          }
+          return;
+        }
+        if (action === 'inc-dev') {
+          const nextMax = Math.min(10, Number(btn.dataset.max || 1) + 1);
+          const { data } = await apiCall({
+            action: 'set-max-devices',
+            licenseId: btn.dataset.id,
+            maxDevices: nextMax,
+          });
+          if (data.ok) {
+            showToast('Limite atualizado para ' + nextMax + ' PC(s).');
+            await loadDashboard();
+          }
+          return;
+        }
+        if (action === 'toggle-status') {
+          const { data } = await apiCall({
+            action: 'set-status',
+            licenseId: btn.dataset.id,
+            status: btn.dataset.next,
+          });
+          if (data.ok) {
+            showToast(btn.dataset.next === 'active' ? 'Licença reativada.' : 'Licença revogada.');
+            await loadDashboard();
+          }
+          return;
+        }
+        if (action === 'delete') {
+          if (!confirm(`Excluir permanentemente a chave ${btn.dataset.key}?`)) return;
+          const { data } = await apiCall({ action: 'delete', licenseId: btn.dataset.id });
+          if (data.ok) {
+            showToast('Licença removida.');
+            await loadDashboard();
+          }
+        }
+      });
+
+      // Boot session if already stored
+      (async () => {
+        try {
+          const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
+          if (raw) {
+            sessionAuth = JSON.parse(raw);
+            showDashboard();
+            await loadDashboard();
+          }
+        } catch {
+          clearSession();
+        }
+      })();
+    </script>
+  </body>
+</html>

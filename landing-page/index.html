@@ -124,6 +124,100 @@
         gap: 10px;
       }
 
+      .mobile-menu-btn {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--elevated);
+        color: var(--text);
+        cursor: pointer;
+      }
+
+      .mobile-drawer {
+        display: none;
+        border-top: 1px solid var(--border);
+        background: var(--panel);
+        padding: 14px 24px 18px;
+      }
+
+      .mobile-drawer.open {
+        display: block;
+      }
+
+      .mobile-drawer a {
+        display: block;
+        padding: 9px 0;
+        color: var(--muted);
+        text-decoration: none;
+        font-size: 13.5px;
+        border-bottom: 1px solid rgba(34, 38, 47, 0.55);
+      }
+
+      .mobile-drawer a:last-child {
+        border-bottom: 0;
+      }
+
+      .flow-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+
+      .flow-step {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 18px;
+      }
+
+      .flow-num {
+        font-size: 11px;
+        color: var(--emerald);
+        letter-spacing: 0.08em;
+        margin-bottom: 8px;
+      }
+
+      .flow-step h3 {
+        font-size: 15px;
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+
+      .flow-step p {
+        font-size: 13px;
+        color: var(--muted);
+        line-height: 1.55;
+      }
+
+      .bench-strip {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .bench-card {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 14px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .bench-metric {
+        font-size: 20px;
+        font-weight: 600;
+        color: var(--emerald);
+        font-variant-numeric: tabular-nums;
+      }
+
       /* Botões */
       .btn {
         display: inline-flex;
@@ -944,7 +1038,9 @@
         .compare-grid,
         .final-cta-card,
         .faq-list,
-        .footer-grid {
+        .footer-grid,
+        .flow-grid,
+        .bench-strip {
           grid-template-columns: 1fr;
         }
         .ba-col.manual {
@@ -959,6 +1055,9 @@
         }
         .nav-links {
           display: none;
+        }
+        .mobile-menu-btn {
+          display: inline-flex;
         }
       }
     </style>
@@ -1006,7 +1105,29 @@
           >
             Baixar Grátis
           </a>
+          <button
+            type="button"
+            id="mobile-menu-btn"
+            class="mobile-menu-btn"
+            aria-label="Abrir Menu"
+            aria-expanded="false"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+              <line x1="4" y1="7" x2="20" y2="7" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="17" x2="20" y2="17" />
+            </svg>
+          </button>
         </div>
+      </div>
+      <div id="mobile-drawer" class="mobile-drawer">
+        <a href="#comparativo-manual">Antes &amp; Depois</a>
+        <a href="#telas">Telas &amp; Demonstração</a>
+        <a href="#modulos">Módulos</a>
+        <a href="#anticheat">Anti-Cheat</a>
+        <a href="#comparativo">Gratuito vs. Pro</a>
+        <a href="#faq">FAQ</a>
+        <a href="./admin.html" style="color: var(--emerald);">Painel Admin</a>
       </div>
     </header>
 
@@ -1032,7 +1153,11 @@
                 Baixar Versão Gratuita (.exe)
               </a>
               <a href="#telas" class="btn btn-secondary btn-pill">
-                Ver o app por dentro -&gt;
+                <span>Ver o app por dentro</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14" />
+                  <path d="m13 5 7 7-7 7" />
+                </svg>
               </a>
             </div>
             <div class="hero-meta mono">
@@ -1112,19 +1237,19 @@
       <section class="trust-strip">
         <div class="container trust-grid mono">
           <div class="trust-item">
-            <div class="trust-num">25+</div>
+            <div class="trust-num" data-count="25" data-suffix="+">25+</div>
             <div class="trust-cap">AJUSTES REAIS NO CATÁLOGO</div>
           </div>
           <div class="trust-item">
-            <div class="trust-num">3</div>
+            <div class="trust-num" data-count="3" data-suffix="">3</div>
             <div class="trust-cap">PRESETS EM 1 CLIQUE</div>
           </div>
           <div class="trust-item">
-            <div class="trust-num">0.50ms</div>
+            <div class="trust-num" data-count="0.50" data-decimals="2" data-suffix="ms">0.50ms</div>
             <div class="trust-cap">TIMER KERNEL DE PRECISÃO</div>
           </div>
           <div class="trust-item">
-            <div class="trust-num">100%</div>
+            <div class="trust-num" data-count="100" data-suffix="%">100%</div>
             <div class="trust-cap">REVERSÍVEL COM BACKUP .REG</div>
           </div>
         </div>
@@ -1190,13 +1315,14 @@
             <div class="section-kicker mono">SOFTWARE REAL EM PRODUÇÃO</div>
             <h2 class="section-title">Telemetria leve (6ms por leitura) e interface nativa para desktop.</h2>
             <p class="section-desc">
-              Navegue pelos 5 módulos principais capturados diretamente do aplicativo em alta definição (<span class="mono">1440x900 @ 2x</span>).
+              Veja a demonstração em movimento ou navegue pelos 5 módulos principais capturados diretamente do aplicativo em alta definição (<span class="mono">1440x900 @ 2x</span>).
             </p>
           </div>
 
           <div class="showcase-box">
             <div class="showcase-tabs mono" id="showcase-tabs">
-              <button type="button" class="tab-btn active" data-screen="dashboard">01 Central de Comando</button>
+              <button type="button" class="tab-btn active" data-screen="video">00 Demonstração em Vídeo</button>
+              <button type="button" class="tab-btn" data-screen="dashboard">01 Central de Comando</button>
               <button type="button" class="tab-btn" data-screen="optimizer">02 Kernel &amp; FPS</button>
               <button type="button" class="tab-btn" data-screen="inputlag">03 Input Lag &amp; Rede</button>
               <button type="button" class="tab-btn" data-screen="cleaner">04 Limpeza Profunda</button>
@@ -1205,16 +1331,16 @@
             <div class="showcase-stage">
               <img
                 id="showcase-img"
-                src="./media/dashboard.png"
-                alt="Tela do aplicativo VORTEX Optimizer"
+                src="./media/demo-preview.gif"
+                alt="Demonstração animada do aplicativo VORTEX Optimizer"
                 class="showcase-img"
               />
             </div>
             <div class="showcase-caption">
               <span id="showcase-text">
-                Leitura ao vivo de CPU, GPU, RAM (DDR/MHz), Disco NVMe, Timer do Kernel e Detecção Automática de Jogos (.exe).
+                Tour completo pelos módulos de Telemetria ao Vivo, Kernel &amp; FPS, Input Lag, Limpeza de Shaders e Diagnóstico.
               </span>
-              <span class="mono" style="color: var(--emerald)" id="showcase-tag">MODULO: CENTRAL DE COMANDO</span>
+              <span class="mono" style="color: var(--emerald)" id="showcase-tag">MODULO: DEMONSTRAÇÃO AO VIVO</span>
             </div>
           </div>
         </div>
@@ -1417,6 +1543,67 @@
                 <strong>COFRE 21 HIVES .REG</strong>
                 <span>Restauração total em 1 clique</span>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8B. Fluxo de Ativação & Bancada Real -->
+      <section class="section" id="bancada">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker mono">FLUXO DE ATIVAÇÃO &amp; BANCADA REAL</div>
+            <h2 class="section-title">Do download à chave PRO ativa em menos de 60 segundos.</h2>
+            <p class="section-desc">
+              Arquitetura pensada para zero atrito: comece no núcleo gratuito, execute o diagnóstico completo do seu PC e desbloqueie a suíte competitiva com sua chave exclusiva vinculada ao dispositivo.
+            </p>
+          </div>
+
+          <div class="flow-grid">
+            <div class="flow-step">
+              <div class="flow-num mono">PASSO 01 • GRATUITO</div>
+              <h3>Instale e rode o Raio-X do Sistema</h3>
+              <p>
+                Baixe o instalador oficial (<span class="mono">VORTEX-Setup-1.1.1.exe</span>), ative o Modo Jogo padrão e identifique gargalos de Timer, VBS, Nagle e Shader Cache gratuitamente.
+              </p>
+            </div>
+            <div class="flow-step">
+              <div class="flow-num mono">PASSO 02 • PRO COMPETITIVO</div>
+              <h3>Cole sua chave VRTX-XXXX-XXXX-XXXX</h3>
+              <p>
+                Em <strong>Segurança &amp; Licença</strong>, insira sua chave PRO. A validação é registrada online com vínculo de Hardware ID e tolerância offline caso sua rede oscile.
+              </p>
+            </div>
+            <div class="flow-step">
+              <div class="flow-num mono">PASSO 03 • REVERSÍVEL</div>
+              <h3>Aplique presets ou restaure em 1 clique</h3>
+              <p>
+                Antes de alterar qualquer chave, o Cofre exporta automaticamente 21 hives <span class="mono">.reg</span> e permite reverter o Windows ao estado original quando você quiser.
+              </p>
+            </div>
+          </div>
+
+          <div class="bench-strip">
+            <div class="bench-card">
+              <div>
+                <div class="mono" style="font-size: 11px; color: var(--muted)">TELEMETRIA CONTÍNUA</div>
+                <div style="font-size: 12.5px; color: var(--subtle)">Worker Win32 persistente (i5-14400F • RX 5700 XT)</div>
+              </div>
+              <div class="bench-metric mono">~6 ms</div>
+            </div>
+            <div class="bench-card">
+              <div>
+                <div class="mono" style="font-size: 11px; color: var(--muted)">APLICACAO EM LOTE (25 AJUSTES)</div>
+                <div style="font-size: 12.5px; color: var(--subtle)">Execução unificada em prompt UAC único</div>
+              </div>
+              <div class="bench-metric mono">360 ms</div>
+            </div>
+            <div class="bench-card">
+              <div>
+                <div class="mono" style="font-size: 11px; color: var(--muted)">PROTECAO DO COFRE</div>
+                <div style="font-size: 12.5px; color: var(--subtle)">Snapshots automáticos antes da primeira escrita</div>
+              </div>
+              <div class="bench-metric mono">21 .reg</div>
             </div>
           </div>
         </div>
@@ -1635,6 +1822,7 @@
               <li><a href="https://github.com/IgorHenriquedeOliveira/vortex-optimizer">Repositório no GitHub</a></li>
               <li><a href="#anticheat">Garantia Anti-Cheat</a></li>
               <li><a href="#faq">Perguntas Frequentes</a></li>
+              <li><a href="./admin.html">Painel Admin (Chaves)</a></li>
             </ul>
           </div>
         </div>
@@ -1723,8 +1911,14 @@
         if (!autoCyclePaused) applyHeroVisual(!boosted);
       }, 3600);
 
-      // 2. Tabs interativas das 5 telas reais do aplicativo
+      // 2. Tabs interativas das telas e vídeo do aplicativo
       const SCREENS = {
+        video: {
+          src: './media/demo-preview.gif',
+          alt: 'Demonstração animada do aplicativo VORTEX Optimizer',
+          text: 'Tour completo pelos módulos de Telemetria ao Vivo, Kernel & FPS, Input Lag, Limpeza de Shaders e Diagnóstico.',
+          tag: 'MODULO: DEMONSTRAÇÃO AO VIVO',
+        },
         dashboard: {
           src: './media/dashboard.png',
           alt: 'Central de Comando do VORTEX Optimizer',
@@ -1775,6 +1969,51 @@
           showcaseTag.textContent = data.tag;
         });
       });
+
+      // 3. Menu mobile responsivo
+      const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+      const mobileDrawer = document.getElementById('mobile-drawer');
+      if (mobileMenuBtn && mobileDrawer) {
+        mobileMenuBtn.addEventListener('click', () => {
+          const isOpen = mobileDrawer.classList.toggle('open');
+          mobileMenuBtn.setAttribute('aria-expanded', String(isOpen));
+        });
+        mobileDrawer.querySelectorAll('a').forEach((link) => {
+          link.addEventListener('click', () => {
+            mobileDrawer.classList.remove('open');
+            mobileMenuBtn.setAttribute('aria-expanded', 'false');
+          });
+        });
+      }
+
+      // 4. Contagem suave nas métricas técnicas quando entram em tela
+      const countEls = document.querySelectorAll('.trust-num[data-count]');
+      if ('IntersectionObserver' in window && countEls.length) {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (!entry.isIntersecting) return;
+              const node = entry.target;
+              observer.unobserve(node);
+              const target = parseFloat(node.dataset.count || '0');
+              const decimals = parseInt(node.dataset.decimals || '0', 10);
+              const suffix = node.dataset.suffix || '';
+              const start = performance.now();
+              const duration = 650;
+              function step(now) {
+                const p = Math.min(1, (now - start) / duration);
+                const eased = 1 - Math.pow(1 - p, 3);
+                const val = (target * eased).toFixed(decimals);
+                node.textContent = val + suffix;
+                if (p < 1) requestAnimationFrame(step);
+              }
+              requestAnimationFrame(step);
+            });
+          },
+          { threshold: 0.35 }
+        );
+        countEls.forEach((n) => observer.observe(n));
+      }
     </script>
   </body>
 </html>
