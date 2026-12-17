@@ -24,7 +24,7 @@ supabase db push
 Write-Host "[3/4] Configurando segredos das Edge Functions..."
 $secrets = @(
   "VORTEX_MAIL_FROM=$MailFrom",
-  "VORTEX_DOWNLOAD_URL=https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest/download/VORTEX-Setup-1.1.0.exe"
+  "VORTEX_DOWNLOAD_URL=https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest/download/VORTEX-Setup-1.1.1.exe"
 )
 if ($ResendApiKey) { $secrets += "RESEND_API_KEY=$ResendApiKey" }
 if ($KiwifyToken) { $secrets += "KIWIFY_WEBHOOK_TOKEN=$KiwifyToken" }

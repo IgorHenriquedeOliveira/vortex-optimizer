@@ -1,19 +1,23 @@
 /**
- * Configuração central do backend SaaS do VORTEX.
- * Defina as variáveis de ambiente antes do empacotamento comercial (`npm run dist`)
- * ou preencha os valores padrão de produção antes de compilar.
+ * Configuração central do backend SaaS do VORTEX (Supabase Edge Functions).
  */
 export const SAAS_CONFIG = {
-  /** URL pública da Edge Function `license-api` no Supabase (HTTPS obrigatório em produção). */
-  licenseApiUrl: (process.env.VORTEX_LICENSE_API_URL || '').trim(),
+  /** URL pública da Edge Function `license-api` no Supabase. */
+  licenseApiUrl: (
+    process.env.VORTEX_LICENSE_API_URL ||
+    'https://tiplzacefdhzjdfuzxfx.supabase.co/functions/v1/license-api'
+  ).trim(),
 
-  /** Chave pública (anon key) do projeto Supabase para autenticar chamadas à Edge Function. */
-  supabaseAnonKey: (process.env.VORTEX_SUPABASE_ANON_KEY || '').trim(),
+  /** Chave publishable pública do projeto Supabase. */
+  supabaseAnonKey: (
+    process.env.VORTEX_SUPABASE_ANON_KEY ||
+    'sb_publishable_ux1dWE4Gc8uX6MCuIw6kog_YgEthqtX'
+  ).trim(),
 
-  /** Endpoint externo de checkout (Kiwify, Hotmart, Stripe ou LemonSqueezy). */
+  /** Endpoint externo de checkout (atualize quando cadastrar seu produto no gateway). */
   checkoutUrl: (
     process.env.VITE_PRO_CHECKOUT_URL ||
-    'https://github.com/IgorHenriquedeOliveira/vortex-optimizer#vers%C3%A3o-gratuita-vs-vers%C3%A3o-pro'
+    'https://igorhenriquedeoliveira.github.io/vortex-optimizer/#comparativo'
   ).trim(),
 
   /** Tolerância máxima offline (em dias) após uma ativação online validada pelo servidor. */

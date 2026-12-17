@@ -18,9 +18,9 @@
   <p>
     <a href="https://igorhenriquedeoliveira.github.io/vortex-optimizer/"><strong>[Site Oficial]</strong></a>
     &nbsp;&nbsp;•&nbsp;&nbsp;
-    <a href="https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest/download/VORTEX-Setup-1.1.0.exe"><strong>[Baixar Instalador Windows (.exe)]</strong></a>
+    <a href="https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest/download/VORTEX-Setup-1.1.1.exe"><strong>[Baixar Instalador Windows (.exe)]</strong></a>
     &nbsp;&nbsp;•&nbsp;&nbsp;
-    <a href="https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest/download/VORTEX-Portable-1.1.0.exe"><strong>[Baixar Versão Portátil (.exe)]</strong></a>
+    <a href="https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest/download/VORTEX-Portable-1.1.1.exe"><strong>[Baixar Versão Portátil (.exe)]</strong></a>
     &nbsp;&nbsp;•&nbsp;&nbsp;
     <a href="#vers%C3%A3o-gratuita-vs-vers%C3%A3o-pro"><strong>[Free vs. Pro]</strong></a>
   </p>
@@ -34,11 +34,11 @@ Para usar o **VORTEX** sem precisar instalar Node.js ou compilar o código-fonte
 
 | Formato | Arquivo | Indicado para |
 | :--- | :--- | :--- |
-| **Instalador Completo (Recomendado)** | [`VORTEX-Setup-1.1.0.exe`](https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest/download/VORTEX-Setup-1.1.0.exe) | Uso diário — cria atalhos no Menu Iniciar e Área de Trabalho, solicita privilégio de Administrador automaticamente e desinstala pelo Painel do Windows. |
-| **Executável Portátil (Zero Instalação)** | [`VORTEX-Portable-1.1.0.exe`](https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest/download/VORTEX-Portable-1.1.0.exe) | Testar rapidamente ou levar em pendrive — basta baixar e abrir com duplo clique. |
+| **Instalador Completo (Recomendado)** | [`VORTEX-Setup-1.1.1.exe`](https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest/download/VORTEX-Setup-1.1.1.exe) | Uso diário — cria atalhos no Menu Iniciar e Área de Trabalho, solicita privilégio de Administrador automaticamente e desinstala pelo Painel do Windows. |
+| **Executável Portátil (Zero Instalação)** | [`VORTEX-Portable-1.1.1.exe`](https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest/download/VORTEX-Portable-1.1.1.exe) | Testar rapidamente ou levar em pendrive — basta baixar e abrir com duplo clique. |
 
 ### Passo a passo de instalação (1 minuto)
-1. Baixe **`VORTEX-Setup-1.1.0.exe`** (ou a versão portátil) e execute com duplo clique.
+1. Baixe **`VORTEX-Setup-1.1.1.exe`** (ou a versão portátil) e execute com duplo clique.
 2. Caso o **Windows Defender SmartScreen** exiba *"O Windows protegeu o computador"* (padrão para softwares independentes sem certificado comercial EV), clique em **`Mais informações`** e depois em **`Executar assim mesmo`**.
 3. Confirme o aviso de **Controle de Conta de Usuário (UAC)** clicando em **`Sim`** para permitir que o VORTEX execute `powercfg`, limpeza de cache e ajustes de registro com criação automática de backup `.reg`.
 
@@ -130,7 +130,7 @@ O **VORTEX** atua exclusivamente através de APIs nativas do sistema operacional
 
 <div align="center">
   <br />
-  <a href="https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest/download/VORTEX-Setup-1.1.0.exe"><strong>[Baixar Instalador Gratuito (.exe)]</strong></a>
+  <a href="https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest/download/VORTEX-Setup-1.1.1.exe"><strong>[Baixar Instalador Gratuito (.exe)]</strong></a>
   &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;
   <a href="https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest"><strong>[Ver Todas as Releases]</strong></a>
 </div>
