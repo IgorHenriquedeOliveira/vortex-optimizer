@@ -3,15 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>VORTEX — Otimizador de Kernel, Rede e Baixa Latência para Windows</title>
+    <title>VORTEX — Ative o Máximo Desempenho do seu PC no Windows</title>
     <meta
       name="description"
-      content="Elimine micro-stutters, reduza o input lag para 0.50 ms e estabilize seu 1% Low FPS com telemetria real do Windows e rollback automático .reg."
+      content="Mais estabilidade de 1% Low FPS, menor Input Lag com Timer 0.50 ms e limpeza profunda de Shader Cache. 100% reversível via backup .reg e compatível com Vanguard, EAC e VAC."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <style>
@@ -27,6 +27,7 @@
         --emerald-hover: #34d399;
         --blue: #3b82f6;
         --amber: #f59e0b;
+        --danger: #ef4444;
       }
 
       * {
@@ -35,12 +36,17 @@
         padding: 0;
       }
 
+      html {
+        scroll-behavior: smooth;
+      }
+
       body {
-        background: var(--bg);
+        background-color: var(--bg);
         color: var(--text);
         font-family: 'Inter', system-ui, -apple-system, sans-serif;
-        line-height: 1.5;
+        line-height: 1.55;
         -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
       }
 
       .mono {
@@ -49,21 +55,23 @@
       }
 
       .container {
-        max-width: 1160px;
+        max-width: 1180px;
         margin: 0 auto;
         padding: 0 24px;
       }
 
+      /* Header Sticky */
       .topbar {
         position: sticky;
         top: 0;
-        z-index: 40;
-        background: var(--surface);
+        z-index: 50;
+        background: rgba(10, 11, 14, 0.9);
+        backdrop-filter: blur(12px);
         border-bottom: 1px solid var(--border);
       }
 
       .topbar-inner {
-        height: 58px;
+        height: 62px;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -82,10 +90,10 @@
       }
 
       .brand-mark {
-        width: 22px;
-        height: 22px;
+        width: 26px;
+        height: 26px;
         border-radius: 6px;
-        background: var(--bg);
+        background: var(--surface);
         border: 1px solid var(--border);
         display: grid;
         place-items: center;
@@ -94,8 +102,9 @@
       .nav-links {
         display: flex;
         align-items: center;
-        gap: 24px;
+        gap: 26px;
         font-size: 13px;
+        font-weight: 500;
         color: var(--muted);
       }
 
@@ -109,19 +118,34 @@
         color: var(--text);
       }
 
+      .nav-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      /* Botões */
       .btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 8px;
-        padding: 9px 16px;
+        padding: 10px 18px;
         border-radius: 6px;
         font-size: 13px;
         font-weight: 600;
         text-decoration: none;
         cursor: pointer;
         border: 1px solid transparent;
-        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        transition:
+          background-color 0.15s ease,
+          border-color 0.15s ease,
+          color 0.15s ease,
+          transform 0.15s ease;
+      }
+
+      .btn:hover {
+        transform: translateY(-1px);
       }
 
       .btn-primary {
@@ -153,137 +177,245 @@
         background: rgba(245, 158, 11, 0.18);
       }
 
+      .btn-pill {
+        border-radius: 9999px;
+        padding: 11px 22px;
+      }
+
+      /* Hero */
       .hero {
-        padding: 68px 0 56px;
+        position: relative;
+        padding: 76px 0 64px;
         border-bottom: 1px solid var(--border);
+        background:
+          radial-gradient(600px 320px at 78% 18%, rgba(16, 185, 129, 0.08), transparent 70%),
+          var(--bg);
       }
 
       .hero-grid {
         display: grid;
         grid-template-columns: 1.04fr 0.96fr;
-        gap: 40px;
+        gap: 44px;
         align-items: center;
       }
 
-      .badge {
+      .hero-pill {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        padding: 5px 10px;
-        border-radius: 6px;
+        padding: 5px 11px;
+        border-radius: 9999px;
         background: var(--surface);
         border: 1px solid var(--border);
         font-size: 11px;
         color: var(--emerald);
-        margin-bottom: 16px;
+        margin-bottom: 20px;
+      }
+
+      .hero-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 9999px;
+        background: var(--emerald);
       }
 
       .hero h1 {
-        font-size: clamp(28px, 4vw, 44px);
-        line-height: 1.12;
-        letter-spacing: -0.025em;
+        font-size: clamp(32px, 4.4vw, 52px);
+        font-weight: 800;
+        line-height: 1.04;
+        letter-spacing: -0.035em;
         margin-bottom: 16px;
       }
 
-      .hero p {
+      .hero h1 span {
+        color: var(--emerald);
+      }
+
+      .hero-sub-accent {
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 10px;
+      }
+
+      .hero-desc {
         font-size: 15px;
         color: var(--muted);
         max-width: 540px;
-        margin-bottom: 24px;
+        margin-bottom: 28px;
       }
 
       .hero-cta-row {
         display: flex;
         flex-wrap: wrap;
-        gap: 10px;
-        margin-bottom: 20px;
+        gap: 12px;
+        margin-bottom: 24px;
       }
 
       .hero-meta {
         display: flex;
         flex-wrap: wrap;
-        gap: 16px;
+        gap: 18px;
         font-size: 11.5px;
         color: var(--muted);
       }
 
-      .preview-window {
+      /* Widget Animado do Hero (inspirado na referência) */
+      .telemetry-widget {
         background: var(--surface);
         border: 1px solid var(--border);
-        border-radius: 6px;
+        border-radius: 10px;
         overflow: hidden;
       }
 
-      .preview-titlebar {
-        height: 36px;
+      .widget-bar {
+        height: 38px;
         background: var(--bg);
         border-bottom: 1px solid var(--border);
-        padding: 0 12px;
+        padding: 0 14px;
         display: flex;
         align-items: center;
         justify-content: space-between;
         font-size: 11px;
       }
 
-      .preview-body {
-        padding: 16px;
+      .widget-body {
+        padding: 18px;
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 14px;
       }
 
-      .metric-grid {
+      .widget-headline {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px;
+        border-radius: 6px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+      }
+
+      .fps-big {
+        font-size: 36px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.03em;
+      }
+
+      .gain-chip {
+        padding: 4px 10px;
+        border-radius: 9999px;
+        font-size: 11px;
+        font-weight: 600;
+        border: 1px solid var(--border);
+        background: var(--elevated);
+      }
+
+      .chart-box {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 12px 14px 8px;
+      }
+
+      .chart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 10.5px;
+        color: var(--subtle);
+        margin-bottom: 6px;
+      }
+
+      .metric-grid-3 {
         display: grid;
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(3, 1fr);
         gap: 10px;
       }
 
-      .metric-card {
+      .mini-stat {
         background: var(--bg);
         border: 1px solid var(--border);
         border-radius: 6px;
-        padding: 12px;
+        padding: 10px 12px;
       }
 
-      .metric-label {
+      .mini-stat .lbl {
         font-size: 10px;
-        letter-spacing: 0.08em;
         color: var(--subtle);
         text-transform: uppercase;
-        margin-bottom: 4px;
+        letter-spacing: 0.06em;
       }
 
-      .metric-value {
-        font-size: 21px;
+      .mini-stat .val {
+        font-size: 16px;
         font-weight: 600;
-        color: var(--text);
-      }
-
-      .metric-sub {
-        font-size: 11px;
-        color: var(--muted);
         margin-top: 2px;
       }
 
-      .boost-bar {
+      .widget-controls {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding: 12px;
-        border-radius: 6px;
-        background: var(--bg);
-        border: 1px solid var(--border);
+        padding-top: 4px;
       }
 
+      /* Faixa de Métricas */
+      .trust-strip {
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        padding: 36px 0;
+      }
+
+      .trust-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 24px;
+      }
+
+      .trust-item {
+        text-align: center;
+        padding: 6px 12px;
+        border-right: 1px solid var(--border);
+      }
+
+      .trust-item:last-child {
+        border-right: none;
+      }
+
+      .trust-num {
+        font-size: clamp(28px, 3.2vw, 38px);
+        font-weight: 700;
+        color: var(--emerald);
+        line-height: 1.1;
+      }
+
+      .trust-cap {
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        margin-top: 6px;
+        text-transform: uppercase;
+      }
+
+      /* Seções */
       .section {
-        padding: 64px 0;
+        padding: 76px 0;
         border-bottom: 1px solid var(--border);
       }
 
       .section-head {
-        max-width: 700px;
-        margin-bottom: 32px;
+        max-width: 720px;
+        margin-bottom: 36px;
+      }
+
+      .section-head.center {
+        margin-left: auto;
+        margin-right: auto;
+        text-align: center;
       }
 
       .section-kicker {
@@ -295,66 +427,305 @@
       }
 
       .section-title {
-        font-size: clamp(22px, 3vw, 30px);
-        letter-spacing: -0.02em;
-        margin-bottom: 10px;
+        font-size: clamp(24px, 3.2vw, 34px);
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        line-height: 1.15;
+        margin-bottom: 12px;
       }
 
       .section-desc {
         color: var(--muted);
-        font-size: 14px;
+        font-size: 14.5px;
       }
 
-      .cards-2 {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 16px;
-      }
-
-      .card {
+      /* Comparativo Antes & Depois (Na mão vs VORTEX) */
+      .ba-wrapper {
         background: var(--surface);
         border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+
+      .ba-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .ba-col {
+        padding: 32px;
+      }
+
+      .ba-col.manual {
+        border-right: 1px solid var(--border);
+        background: var(--bg);
+      }
+
+      .ba-col.vortex {
+        background:
+          radial-gradient(400px 260px at 90% 10%, rgba(16, 185, 129, 0.07), transparent 70%),
+          var(--surface);
+      }
+
+      .ba-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 18px;
+        margin-bottom: 18px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .ba-title h3 {
+        font-size: 18px;
+        font-weight: 700;
+      }
+
+      .ba-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        font-size: 13.5px;
+      }
+
+      .ba-list li {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+      }
+
+      .ba-x {
+        color: var(--danger);
+        font-weight: 700;
+        flex-shrink: 0;
+      }
+
+      .ba-ok {
+        color: var(--emerald);
+        font-weight: 700;
+        flex-shrink: 0;
+      }
+
+      .ba-foot {
+        margin-top: 24px;
+        padding-top: 18px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 13px;
+      }
+
+      /* Showcase Interativo das 5 Telas do App */
+      .showcase-box {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+
+      .showcase-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 12px 16px;
+        background: var(--bg);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .tab-btn {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--muted);
         border-radius: 6px;
-        padding: 22px;
+        padding: 7px 13px;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+
+      .tab-btn:hover {
+        color: var(--text);
+        border-color: var(--subtle);
+      }
+
+      .tab-btn.active {
+        background: rgba(16, 185, 129, 0.12);
+        border-color: var(--emerald);
+        color: var(--emerald);
+      }
+
+      .showcase-stage {
+        padding: 18px;
+        background: var(--bg);
+      }
+
+      .showcase-img {
+        width: 100%;
+        height: auto;
+        display: block;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+      }
+
+      .showcase-caption {
+        padding: 14px 18px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      /* Marquee Horizontal de Jogos Competitivos */
+      .marquee-shell {
+        overflow: hidden;
+        position: relative;
+        mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+        -webkit-mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+      }
+
+      .marquee-track {
+        display: flex;
+        gap: 16px;
+        width: max-content;
+        animation: scroll-marquee 38s linear infinite;
+      }
+
+      .marquee-shell:hover .marquee-track {
+        animation-play-state: paused;
+      }
+
+      @keyframes scroll-marquee {
+        0% {
+          transform: translateX(0);
+        }
+        100% {
+          transform: translateX(-50%);
+        }
+      }
+
+      .game-card {
+        width: 310px;
+        flex-shrink: 0;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 18px;
         display: flex;
         flex-direction: column;
         gap: 10px;
       }
 
-      .card-tag {
-        font-size: 10px;
-        letter-spacing: 0.08em;
+      .game-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .game-title {
+        font-size: 15px;
+        font-weight: 700;
+      }
+
+      .game-genre {
+        font-size: 10.5px;
+        color: var(--subtle);
+        text-transform: uppercase;
+      }
+
+      .game-gain {
         padding: 3px 8px;
         border-radius: 4px;
-        border: 1px solid var(--border);
+        font-size: 11px;
+        color: var(--emerald);
+        background: rgba(16, 185, 129, 0.1);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+      }
+
+      .game-bar {
+        height: 4px;
         background: var(--bg);
-        width: fit-content;
+        border-radius: 9999px;
+        overflow: hidden;
       }
 
-      .card h3 {
+      .game-bar > span {
+        display: block;
+        height: 100%;
+        background: var(--emerald);
+      }
+
+      .game-desc {
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+
+      /* Grade Numerada de 6 Módulos (01 - 06) */
+      .modules-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+      }
+
+      .module-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        transition: border-color 0.15s ease;
+      }
+
+      .module-card:hover {
+        border-color: var(--subtle);
+      }
+
+      .module-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .module-num {
+        font-size: 12px;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 4px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+      }
+
+      .module-tag {
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        color: var(--subtle);
+        text-transform: uppercase;
+      }
+
+      .module-card h3 {
         font-size: 16px;
-        letter-spacing: -0.01em;
+        font-weight: 700;
       }
 
-      .card p {
+      .module-card p {
         font-size: 13px;
         color: var(--muted);
       }
 
-      .stat-box {
-        margin-top: auto;
-        padding-top: 10px;
-        border-top: 1px solid var(--border);
-        display: flex;
-        justify-content: space-between;
-        font-size: 12px;
-      }
-
+      /* Garantia Anti-Cheat */
       .anticheat-panel {
         background: var(--surface);
         border: 1px solid var(--border);
-        border-radius: 6px;
-        padding: 28px;
+        border-radius: 10px;
+        padding: 30px;
         display: grid;
         grid-template-columns: 1.15fr 0.85fr;
         gap: 28px;
@@ -371,13 +742,14 @@
         background: var(--bg);
         border: 1px solid var(--border);
         border-radius: 6px;
-        padding: 12px 14px;
+        padding: 13px 14px;
       }
 
       .ac-pill strong {
         display: block;
         font-size: 12px;
         color: var(--emerald);
+        margin-bottom: 2px;
       }
 
       .ac-pill span {
@@ -385,6 +757,7 @@
         color: var(--muted);
       }
 
+      /* Matriz Gratuito vs Pro (SEM PREÇOS) */
       .compare-grid {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
@@ -394,8 +767,8 @@
       .tier-card {
         background: var(--surface);
         border: 1px solid var(--border);
-        border-radius: 6px;
-        padding: 26px;
+        border-radius: 8px;
+        padding: 28px;
         display: flex;
         flex-direction: column;
         gap: 16px;
@@ -403,6 +776,16 @@
 
       .tier-card.pro {
         border-color: rgba(16, 185, 129, 0.45);
+      }
+
+      .card-tag {
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        padding: 4px 8px;
+        border-radius: 4px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        width: fit-content;
       }
 
       .tier-list {
@@ -425,50 +808,154 @@
         font-weight: 700;
       }
 
-      .faq-grid {
+      /* CTA Final estilo Honda Turbo */
+      .final-cta-card {
+        background:
+          radial-gradient(500px 260px at 85% 50%, rgba(16, 185, 129, 0.09), transparent 70%),
+          var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 36px;
+        display: grid;
+        grid-template-columns: 1.2fr 0.8fr;
+        gap: 32px;
+        align-items: center;
+      }
+
+      .final-cta-right {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .final-guarantees {
+        margin-top: 20px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      /* FAQ Accordion */
+      .faq-list {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
-        gap: 16px;
+        gap: 14px;
       }
 
-      .faq-item {
+      details.faq-item {
         background: var(--surface);
         border: 1px solid var(--border);
-        border-radius: 6px;
-        padding: 20px;
+        border-radius: 8px;
+        padding: 18px 20px;
       }
 
-      .faq-item h3 {
+      details.faq-item summary {
+        list-style: none;
+        cursor: pointer;
         font-size: 14px;
+        font-weight: 600;
         color: var(--text);
-        margin-bottom: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
       }
 
-      .faq-item p {
+      details.faq-item summary::after {
+        content: '+';
+        font-family: 'JetBrains Mono', monospace;
+        color: var(--emerald);
+        font-size: 16px;
+      }
+
+      details.faq-item[open] summary::after {
+        content: '-';
+      }
+
+      details.faq-item p {
+        margin-top: 10px;
         font-size: 13px;
         color: var(--muted);
       }
 
+      /* Footer */
       footer {
-        padding: 28px 0;
-        color: var(--subtle);
-        font-size: 12px;
+        padding: 40px 0 32px;
+        background: var(--bg);
+        color: var(--muted);
+        font-size: 12.5px;
       }
 
-      .footer-inner {
+      .footer-grid {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr 1fr 1fr;
+        gap: 28px;
+        padding-bottom: 28px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .footer-col h4 {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text);
+        margin-bottom: 10px;
+      }
+
+      .footer-col ul {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+
+      .footer-col a {
+        color: var(--muted);
+        text-decoration: none;
+      }
+
+      .footer-col a:hover {
+        color: var(--emerald);
+      }
+
+      .footer-bottom {
+        padding-top: 20px;
         display: flex;
         flex-wrap: wrap;
         justify-content: space-between;
         gap: 12px;
+        font-size: 11.5px;
+        color: var(--subtle);
       }
 
-      @media (max-width: 900px) {
+      @media (max-width: 960px) {
         .hero-grid,
-        .cards-2,
+        .ba-grid,
+        .modules-grid,
         .anticheat-panel,
         .compare-grid,
-        .faq-grid {
+        .final-cta-card,
+        .faq-list,
+        .footer-grid {
           grid-template-columns: 1fr;
+        }
+        .ba-col.manual {
+          border-right: none;
+          border-bottom: 1px solid var(--border);
+        }
+        .trust-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .trust-item {
+          border-right: none;
         }
         .nav-links {
           display: none;
@@ -477,6 +964,7 @@
     </style>
   </head>
   <body>
+    <!-- 1. Header -->
     <header class="topbar">
       <div class="container topbar-inner">
         <a href="#" class="brand">
@@ -493,93 +981,126 @@
           </div>
           <span>VORTEX</span>
         </a>
+
         <nav class="nav-links">
-          <a href="#engenharia">Engenharia Real</a>
-          <a href="#anticheat">Segurança Anti-Cheat</a>
+          <a href="#comparativo-manual">Antes &amp; Depois</a>
+          <a href="#telas">Telas do App</a>
+          <a href="#modulos">Módulos</a>
+          <a href="#anticheat">Anti-Cheat</a>
           <a href="#comparativo">Gratuito vs. Pro</a>
-          <a href="#faq">Dúvidas Frequentes</a>
+          <a href="#faq">FAQ</a>
         </nav>
-        <a
-          href="https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest/download/VORTEX-Setup-1.1.1.exe"
-          class="btn btn-primary"
-        >
-          Baixar Versão Gratuita
-        </a>
+
+        <div class="nav-actions">
+          <a
+            href="https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest"
+            class="btn btn-secondary"
+            style="padding: 8px 13px; font-size: 12px"
+          >
+            Releases
+          </a>
+          <a
+            href="https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest/download/VORTEX-Setup-1.1.1.exe"
+            class="btn btn-primary btn-pill"
+            style="padding: 8px 16px; font-size: 12.5px"
+          >
+            Baixar Grátis
+          </a>
+        </div>
       </div>
     </header>
 
     <main>
-      <!-- Hero Section -->
+      <!-- 2. Hero Conversion -->
       <section class="hero" id="download">
         <div class="container hero-grid">
           <div>
-            <div class="badge mono">WINDOWS 10 / 11 X64 • SNAPSHOT .REG AUTOMÁTICO • ZERO INJEÇÃO</div>
-            <h1>Elimine travamentos, estabilize seu 1% Low e corte o Input Lag no Windows.</h1>
-            <p>
-              O VORTEX entrega telemetria real de hardware, limpeza profunda de Shader Cache, purga de Standby RAM e trava nativa do Timer do Kernel em 0.50 ms — com backup completo e reversão em 1 clique.
+            <div class="hero-pill mono">
+              <span class="hero-dot"></span>
+              <span>ENGENHARIA WINDOWS 10 / 11 • TELEMETRIA EM 6ms</span>
+            </div>
+            <h1>Ative o <span>máximo desempenho</span> do seu PC.</h1>
+            <div class="hero-sub-accent">Mais estabilidade de 1% Low. Menos Input Lag.</div>
+            <p class="hero-desc">
+              Ajustes nativos de Kernel, Timer em 0.50 ms, remoção de Nagle e limpeza profunda de Shader Cache — com backup automático de 21 hives <span class="mono">.reg</span> antes de tocar em qualquer parâmetro.
             </p>
             <div class="hero-cta-row">
               <a
                 href="https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest/download/VORTEX-Setup-1.1.1.exe"
-                class="btn btn-primary"
+                class="btn btn-primary btn-pill"
               >
-                Baixar Versão Gratuita (Windows 10/11)
+                Baixar Versão Gratuita (.exe)
               </a>
-              <a
-                href="https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest/download/VORTEX-Portable-1.1.1.exe"
-                class="btn btn-secondary"
-              >
-                Versão Portátil (.exe)
+              <a href="#telas" class="btn btn-secondary btn-pill">
+                Ver o app por dentro -&gt;
               </a>
             </div>
             <div class="hero-meta mono">
-              <span>[OK] Versão Gratuita para sempre</span>
-              <span>[OK] Reversível em 1 clique</span>
-              <span>[OK] Compatível com Vanguard e EAC</span>
+              <span>[OK] Versão Gratuita sem expiração</span>
+              <span>[OK] Seguro para Vanguard &amp; EAC</span>
+              <span>[OK] Reversão em 1 clique</span>
             </div>
           </div>
 
-          <!-- Prévia Interativa da Interface -->
-          <div class="preview-window">
-            <div class="preview-titlebar mono">
-              <span style="color: var(--muted)">MOTOR DE TELEMETRIA VORTEX • PRÉVIA AO VIVO</span>
-              <span id="sim-tier-badge" style="color: var(--emerald)">MODO COMPETITIVO</span>
+          <!-- Widget Animado do App (Padrão <-> Modo Competitivo) -->
+          <div class="telemetry-widget">
+            <div class="widget-bar mono">
+              <span style="color: var(--muted)">VORTEX ENGINE • MONITORAMENTO AO VIVO</span>
+              <span id="hero-state-pill" style="color: var(--amber)">PADRÃO WINDOWS</span>
             </div>
-            <div class="preview-body">
-              <div class="metric-grid">
-                <div class="metric-card">
-                  <div class="metric-label">1% LOW FPS (ESTABILIDADE)</div>
-                  <div class="metric-value mono" id="sim-low1" style="color: var(--muted)">142 FPS</div>
-                  <div class="metric-sub mono" id="sim-ft">Frametime P99: 7.04 ms</div>
+            <div class="widget-body">
+              <div class="widget-headline">
+                <div>
+                  <div class="mono" style="font-size: 10px; color: var(--subtle)">
+                    ESTABILIDADE DE QUADROS (1% LOW ESTIMADO)
+                  </div>
+                  <div class="fps-big mono" id="hero-fps" style="color: var(--text)">144 FPS</div>
                 </div>
-                <div class="metric-card">
-                  <div class="metric-label">RESOLUÇÃO DO TIMER KERNEL</div>
-                  <div class="metric-value mono" id="sim-timer" style="color: var(--amber)">1.00 ms</div>
-                  <div class="metric-sub mono" id="sim-nagle">Nagle TCP: Agrupamento Ativo</div>
+                <span class="gain-chip mono" id="hero-gain-chip" style="color: var(--muted)">
+                  BASE SEM BOOST
+                </span>
+              </div>
+
+              <div class="chart-box">
+                <div class="chart-header mono">
+                  <span>CURVA DE FRAMETIME &amp; ESTABILIDADE</span>
+                  <span id="hero-chart-tag" style="color: var(--amber)">Oscilação detectada</span>
                 </div>
-                <div class="metric-card">
-                  <div class="metric-label">MEMÓRIA STANDBY OCIOSA</div>
-                  <div class="metric-value mono" id="sim-standby" style="color: var(--text)">4.20 GB</div>
-                  <div class="metric-sub mono">Cache disputando páginas de RAM</div>
+                <svg viewBox="0 0 360 66" width="100%" height="66" aria-hidden="true">
+                  <line x1="0" y1="64" x2="360" y2="64" stroke="#22262F" stroke-width="1" />
+                  <polyline
+                    id="hero-spark"
+                    fill="none"
+                    stroke="#F59E0B"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    points="4,46 36,38 68,52 100,32 132,54 164,42 196,49 228,36 260,51 292,40 324,48 356,43"
+                  />
+                </svg>
+              </div>
+
+              <div class="metric-grid-3 mono">
+                <div class="mini-stat">
+                  <div class="lbl">TIMER KERNEL</div>
+                  <div class="val" id="hero-timer" style="color: var(--amber)">1.00 ms</div>
                 </div>
-                <div class="metric-card">
-                  <div class="metric-label">SHADER CACHE RESIDUAL</div>
-                  <div class="metric-value mono" id="sim-shaders" style="color: var(--blue)">680 MB</div>
-                  <div class="metric-sub mono">NVIDIA DXCache / DirectX</div>
+                <div class="mini-stat">
+                  <div class="lbl">STANDBY RAM</div>
+                  <div class="val" id="hero-standby" style="color: var(--text)">3.80 GB</div>
+                </div>
+                <div class="mini-stat">
+                  <div class="lbl">REDE TCP</div>
+                  <div class="val" id="hero-tcp" style="color: var(--muted)">Nagle On</div>
                 </div>
               </div>
 
-              <div class="boost-bar">
-                <div>
-                  <div style="font-size: 12px; font-weight: 600" id="sim-status-title">
-                    Estado Padrão do Windows
-                  </div>
-                  <div style="font-size: 11px; color: var(--muted)" id="sim-status-sub">
-                    Clique para simular o impacto das otimizações no seu sistema
-                  </div>
-                </div>
-                <button type="button" id="sim-toggle-btn" class="btn btn-primary">
-                  Simular Modo Jogo
+              <div class="widget-controls">
+                <span class="mono" style="font-size: 11px; color: var(--muted)" id="hero-auto-note">
+                  Alternância automática em tempo real
+                </span>
+                <button type="button" id="hero-toggle-btn" class="btn btn-primary" style="padding: 7px 14px; font-size: 12px">
+                  Simular Boost
                 </button>
               </div>
             </div>
@@ -587,81 +1108,295 @@
         </div>
       </section>
 
-      <!-- Seção Prova Técnica -->
-      <section class="section" id="engenharia">
+      <!-- 3. Faixa de Métricas -->
+      <section class="trust-strip">
+        <div class="container trust-grid mono">
+          <div class="trust-item">
+            <div class="trust-num">25+</div>
+            <div class="trust-cap">AJUSTES REAIS NO CATÁLOGO</div>
+          </div>
+          <div class="trust-item">
+            <div class="trust-num">3</div>
+            <div class="trust-cap">PRESETS EM 1 CLIQUE</div>
+          </div>
+          <div class="trust-item">
+            <div class="trust-num">0.50ms</div>
+            <div class="trust-cap">TIMER KERNEL DE PRECISÃO</div>
+          </div>
+          <div class="trust-item">
+            <div class="trust-num">100%</div>
+            <div class="trust-cap">REVERSÍVEL COM BACKUP .REG</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Comparativo Antes & Depois -->
+      <section class="section" id="comparativo-manual">
         <div class="container">
-          <div class="section-head">
-            <div class="section-kicker mono">ENGENHARIA REAL, SEM PLACEBO</div>
-            <h2 class="section-title">Comandos nativos do Windows que atacam gargalos mensuráveis.</h2>
+          <div class="section-head center">
+            <div class="section-kicker mono">O ANTES E DEPOIS DO SEU PC</div>
+            <h2 class="section-title">Chega de perder horas em tutorial arriscado.</h2>
             <p class="section-desc">
-              FPS médio alto em tela parada não evita engasgos em confronto. O VORTEX atua nos quatro pontos que degradam o <strong>1% Low FPS</strong> e a resposta de periféricos.
+              Cada parâmetro do VORTEX foi estruturado com trava de hardware (HD vs. NVMe e número de threads) e backup automático para eliminar erros manuais.
             </p>
           </div>
 
-          <div class="cards-2">
-            <article class="card">
-              <span class="card-tag mono" style="color: var(--emerald)">MEMÓRIA • NTDLL NATIVO</span>
-              <h3>Purga de Memória Standby</h3>
-              <p>
-                Aciona <span class="mono">NtSetSystemInformation</span> (<span class="mono">MemoryPurgeStandbyList</span>) quando a memória livre cai abaixo de 15%, eliminando engasgos após partidas longas ou trocas de mapa.
-              </p>
-              <div class="stat-box mono">
-                <span style="color: var(--muted)">Mecanismo</span>
-                <span style="color: var(--emerald)">Liberação sem fechar apps</span>
+          <div class="ba-wrapper">
+            <div class="ba-grid">
+              <div class="ba-col manual">
+                <div class="ba-title">
+                  <h3 style="color: var(--muted)">Fazendo na mão</h3>
+                  <span class="mono" style="font-size: 11px; color: var(--danger)">RISCO MANUAL</span>
+                </div>
+                <ul class="ba-list" style="color: var(--muted)">
+                  <li><span class="ba-x">[X]</span> Editar chaves no Regedit e serviços sem saber o que trava</li>
+                  <li><span class="ba-x">[X]</span> Passar a tarde inteira testando scripts contraditórios</li>
+                  <li><span class="ba-x">[X]</span> Sem snapshot de restauração caso o PC perca estabilidade</li>
+                  <li><span class="ba-x">[X]</span> Procurar pastas ocultas de Shader Cache após cada update</li>
+                  <li><span class="ba-x">[X]</span> Deixar telemetria e plano Equilibrado consumindo CPU em jogo</li>
+                </ul>
+                <div class="ba-foot mono">
+                  <span style="text-decoration: line-through; color: var(--subtle)">~ 4 horas testando</span>
+                  <span style="color: var(--danger)">Sem garantia de rollback</span>
+                </div>
               </div>
+
+              <div class="ba-col vortex">
+                <div class="ba-title">
+                  <h3 style="color: var(--emerald)">Com VORTEX</h3>
+                  <span class="mono" style="font-size: 11px; color: var(--emerald)">1 CLIQUE SEGURO</span>
+                </div>
+                <ul class="ba-list">
+                  <li><span class="ba-ok">[+]</span> Aplica em lote usando PowerShell, powercfg e chamadas Win32 nativas</li>
+                  <li><span class="ba-ok">[+]</span> Presets prontos: Modo Seguro, PC de Entrada e Competitivo</li>
+                  <li><span class="ba-ok">[+]</span> Backup automático de 21 hives .reg + Ponto de Restauração</li>
+                  <li><span class="ba-ok">[+]</span> Scanner encontra NVIDIA DXCache, AMD DxCache e Temp em segundos</li>
+                  <li><span class="ba-ok">[+]</span> Detecção automática por .exe ativa ao abrir o jogo e reverte ao sair</li>
+                </ul>
+                <div class="ba-foot mono">
+                  <span style="color: var(--emerald); font-weight: 700">1 clique para aplicar</span>
+                  <span style="color: var(--text)">Restaurar Padrão a qualquer hora</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Vitrine Interativa com Telas Reais do App -->
+      <section class="section" id="telas">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker mono">SOFTWARE REAL EM PRODUÇÃO</div>
+            <h2 class="section-title">Telemetria leve (6ms por leitura) e interface nativa para desktop.</h2>
+            <p class="section-desc">
+              Navegue pelos 5 módulos principais capturados diretamente do aplicativo em alta definição (<span class="mono">1440x900 @ 2x</span>).
+            </p>
+          </div>
+
+          <div class="showcase-box">
+            <div class="showcase-tabs mono" id="showcase-tabs">
+              <button type="button" class="tab-btn active" data-screen="dashboard">01 Central de Comando</button>
+              <button type="button" class="tab-btn" data-screen="optimizer">02 Kernel &amp; FPS</button>
+              <button type="button" class="tab-btn" data-screen="inputlag">03 Input Lag &amp; Rede</button>
+              <button type="button" class="tab-btn" data-screen="cleaner">04 Limpeza Profunda</button>
+              <button type="button" class="tab-btn" data-screen="benchmark">05 Raio-X &amp; Testes</button>
+            </div>
+            <div class="showcase-stage">
+              <img
+                id="showcase-img"
+                src="./media/dashboard.png"
+                alt="Tela do aplicativo VORTEX Optimizer"
+                class="showcase-img"
+              />
+            </div>
+            <div class="showcase-caption">
+              <span id="showcase-text">
+                Leitura ao vivo de CPU, GPU, RAM (DDR/MHz), Disco NVMe, Timer do Kernel e Detecção Automática de Jogos (.exe).
+              </span>
+              <span class="mono" style="color: var(--emerald)" id="showcase-tag">MODULO: CENTRAL DE COMANDO</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Marquee de Títulos Competitivos -->
+      <section class="section" id="resultados">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker mono">IMPACTO EM JOGOS COMPETITIVOS</div>
+            <h2 class="section-title">Estabilidade pensada para cada partida ranqueada.</h2>
+            <p class="section-desc">
+              Os ganhos reais variam de acordo com CPU, GPU, memória e estado atual do Windows. Abaixo estão os principais alvos de gargalo atacados pelo VORTEX em cada jogo.
+            </p>
+          </div>
+        </div>
+
+        <div class="marquee-shell">
+          <div class="marquee-track">
+            <article class="game-card">
+              <div class="game-top">
+                <div><div class="game-title">VALORANT</div><div class="game-genre mono">FPS TÁTICO</div></div>
+                <span class="game-gain mono">0.50ms TIMER</span>
+              </div>
+              <div class="game-bar"><span style="width: 92%"></span></div>
+              <p class="game-desc">Foco em menor Input Lag com Timer Kernel 0.50 ms, Mouse 1:1 sem aceleração e desativação de VBS.</p>
             </article>
 
-            <article class="card">
-              <span class="card-tag mono" style="color: var(--blue)">INPUT LAG • KERNEL TIMER</span>
-              <h3>Resolução de Timer em 0.50 ms & Mouse 1:1</h3>
-              <p>
-                Chamada nativa em <span class="mono">ntdll.dll</span> reduz o ciclo padrão do agendador do Windows de 15.6 ms / 1.00 ms para 0.50 ms, somada à remoção da curva de aceleração do ponteiro.
-              </p>
-              <div class="stat-box mono">
-                <span style="color: var(--muted)">Timer do Kernel</span>
-                <span style="color: var(--blue)">1.00 ms -> 0.50 ms</span>
+            <article class="game-card">
+              <div class="game-top">
+                <div><div class="game-title">Counter-Strike 2</div><div class="game-genre mono">FPS COMPETITIVO</div></div>
+                <span class="game-gain mono">1% LOW + AUTOEXEC</span>
               </div>
+              <div class="game-bar"><span style="width: 89%"></span></div>
+              <p class="game-desc">Limpeza de Shader Cache + gerador nativo de autoexec.cfg (VAC-safe) e TCPNoDelay ativo.</p>
             </article>
 
-            <article class="card">
-              <span class="card-tag mono" style="color: var(--amber)">REDE • TCP_NODELAY</span>
-              <h3>Remoção do Algoritmo de Nagle</h3>
-              <p>
-                Define <span class="mono">TCPNoDelay = 1</span> e <span class="mono">TcpAckFrequency = 1</span> apenas nos adaptadores físicos ativos, além de remover o <span class="mono">NetworkThrottlingIndex</span> do sistema.
-              </p>
-              <div class="stat-box mono">
-                <span style="color: var(--muted)">Pilha TCP/IP</span>
-                <span style="color: var(--amber)">Envio imediato de pacotes</span>
+            <article class="game-card">
+              <div class="game-top">
+                <div><div class="game-title">Fortnite</div><div class="game-genre mono">BATTLE ROYALE</div></div>
+                <span class="game-gain mono">SHADER CACHE</span>
               </div>
+              <div class="game-bar"><span style="width: 84%"></span></div>
+              <p class="game-desc">Remove caches DX12/DirectX corrompidos que provocam engasgos na queda e em trocas de construção.</p>
             </article>
 
-            <article class="card">
-              <span class="card-tag mono" style="color: var(--emerald)">GPU • SHADER CACHE</span>
-              <h3>Limpeza Segura de Shader Cache & MPO</h3>
-              <p>
-                Remove caches corrompidos em NVIDIA (<span class="mono">DXCache/GLCache</span>), AMD (<span class="mono">DxCache</span>) e DirectX após updates de driver, além de permitir desativar MPO contra micro-stutters.
-              </p>
-              <div class="stat-box mono">
-                <span style="color: var(--muted)">Estabilidade GPU</span>
-                <span style="color: var(--emerald)">Recompilação limpa</span>
+            <article class="game-card">
+              <div class="game-top">
+                <div><div class="game-title">Call of Duty: Warzone</div><div class="game-genre mono">BATTLE ROYALE</div></div>
+                <span class="game-gain mono">STANDBY RAM</span>
               </div>
+              <div class="game-bar"><span style="width: 82%"></span></div>
+              <p class="game-desc">Purga automática de memória Standby quando a RAM livre cai abaixo de 15% + MPO desativável.</p>
+            </article>
+
+            <article class="game-card">
+              <div class="game-top">
+                <div><div class="game-title">Rainbow Six Siege</div><div class="game-genre mono">FPS TÁTICO</div></div>
+                <span class="game-gain mono">MSI PCIe + FLIP</span>
+              </div>
+              <div class="game-bar"><span style="width: 86%"></span></div>
+              <p class="game-desc">Interrupção MSI em GPU/USB e Flip Model para jogos em janela sem bordas com menor fila de exibição.</p>
+            </article>
+
+            <article class="game-card">
+              <div class="game-top">
+                <div><div class="game-title">Apex Legends</div><div class="game-genre mono">BATTLE ROYALE</div></div>
+                <span class="game-gain mono">TCP_NODELAY = 1</span>
+              </div>
+              <div class="game-bar"><span style="width: 80%"></span></div>
+              <p class="game-desc">Remoção do Algoritmo de Nagle por adaptador físico + benchmark rápido para menor RTT de DNS.</p>
+            </article>
+
+            <!-- Duplicação para rolagem contínua -->
+            <article class="game-card" aria-hidden="true">
+              <div class="game-top">
+                <div><div class="game-title">VALORANT</div><div class="game-genre mono">FPS TÁTICO</div></div>
+                <span class="game-gain mono">0.50ms TIMER</span>
+              </div>
+              <div class="game-bar"><span style="width: 92%"></span></div>
+              <p class="game-desc">Foco em menor Input Lag com Timer Kernel 0.50 ms, Mouse 1:1 sem aceleração e desativação de VBS.</p>
+            </article>
+
+            <article class="game-card" aria-hidden="true">
+              <div class="game-top">
+                <div><div class="game-title">Counter-Strike 2</div><div class="game-genre mono">FPS COMPETITIVO</div></div>
+                <span class="game-gain mono">1% LOW + AUTOEXEC</span>
+              </div>
+              <div class="game-bar"><span style="width: 89%"></span></div>
+              <p class="game-desc">Limpeza de Shader Cache + gerador nativo de autoexec.cfg (VAC-safe) e TCPNoDelay ativo.</p>
+            </article>
+
+            <article class="game-card" aria-hidden="true">
+              <div class="game-top">
+                <div><div class="game-title">Fortnite</div><div class="game-genre mono">BATTLE ROYALE</div></div>
+                <span class="game-gain mono">SHADER CACHE</span>
+              </div>
+              <div class="game-bar"><span style="width: 84%"></span></div>
+              <p class="game-desc">Remove caches DX12/DirectX corrompidos que provocam engasgos na queda e em trocas de construção.</p>
             </article>
           </div>
         </div>
       </section>
 
-      <!-- Segurança & Anti-Cheat -->
+      <!-- 7. Catálogo de 6 Módulos Numerados (01 a 06) -->
+      <section class="section" id="modulos">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker mono">ARQUITETURA MODULAR</div>
+            <h2 class="section-title">Um conjunto completo de engenharia, em uma única interface.</h2>
+          </div>
+
+          <div class="modules-grid">
+            <article class="module-card">
+              <div class="module-top mono">
+                <span class="module-num" style="color: var(--emerald)">01</span>
+                <span class="module-tag">KERNEL &amp; CPU</span>
+              </div>
+              <h3>Desempenho &amp; Agendador</h3>
+              <p>Plano Desempenho Máximo, Core Unpark, Quantum 0x26 para foco em primeiro plano, HAGS e prioridade MMCSS Games.</p>
+            </article>
+
+            <article class="module-card">
+              <div class="module-top mono">
+                <span class="module-num" style="color: var(--blue)">02</span>
+                <span class="module-tag">INPUT &amp; INTERRUPÇÕES</span>
+              </div>
+              <h3>Input Lag 0.50ms &amp; MSI</h3>
+              <p>Trava de resolução nativa via ntdll.dll, curva linear 1:1 de mouse, modo MSI em GPU/USB xHCI e prioridade segura do CSRSS.</p>
+            </article>
+
+            <article class="module-card">
+              <div class="module-top mono">
+                <span class="module-num" style="color: var(--amber)">03</span>
+                <span class="module-tag">REDE TCP/IP</span>
+              </div>
+              <h3>Nagle Off &amp; DNS Ping</h3>
+              <p>Aplica TCPNoDelay = 1 e TcpAckFrequency = 1 por adaptador ativo, zera throttling de rede e mede ping real de DNS.</p>
+            </article>
+
+            <article class="module-card">
+              <div class="module-top mono">
+                <span class="module-num" style="color: var(--emerald)">04</span>
+                <span class="module-tag">SHADER &amp; DISCO</span>
+              </div>
+              <h3>Limpeza Profunda &amp; Boot</h3>
+              <p>Inspeciona NVIDIA DXCache, AMD DxCache, DirectX, %TEMP%, Lixeira e gerencia aplicativos que pesam na inicialização.</p>
+            </article>
+
+            <article class="module-card">
+              <div class="module-top mono">
+                <span class="module-num" style="color: var(--blue)">05</span>
+                <span class="module-tag">RAIO-X &amp; BANCADA</span>
+              </div>
+              <h3>Testes &amp; Autoexec CS2</h3>
+              <p>Auditoria de gargalos ordenada por impacto, medidor de Polling Rate (até 8000 Hz), teste de reação e stress test Antes/Depois.</p>
+            </article>
+
+            <article class="module-card">
+              <div class="module-top mono">
+                <span class="module-num" style="color: var(--amber)">06</span>
+                <span class="module-tag">PROTEÇÃO &amp; SAAS</span>
+              </div>
+              <h3>Cofre .reg &amp; Automação</h3>
+              <p>Snapshots automáticos de 21 hives, Ponto de Restauração, detecção de jogos (.exe) e licença vinculada ao dispositivo.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. Segurança Anti-Cheat -->
       <section class="section" id="anticheat">
         <div class="container">
           <div class="anticheat-panel">
             <div>
-              <div class="section-kicker mono">SEGURANÇA & CONFORMIDADE ANTI-CHEAT</div>
+              <div class="section-kicker mono">CONFORMIDADE ANTI-CHEAT &amp; SEGURANÇA</div>
               <h2 class="section-title">100% compatível com Vanguard, EAC, BattlEye e VAC.</h2>
-              <p class="section-desc" style="margin-bottom: 16px">
-                O VORTEX não altera diretórios de jogos, não injeta DLLs e não abre leitura de memória em processos protegidos. Todos os ajustes usam interfaces oficiais do Windows (<span class="mono">powercfg</span>, <span class="mono">reg.exe</span>, <span class="mono">fsutil</span> e serviços documentados).
+              <p class="section-desc" style="margin-bottom: 14px">
+                O VORTEX não injeta DLLs, não lê memória de processos protegidos e nunca altera arquivos dentro das pastas de jogos. Todo ajuste opera exclusivamente por APIs documentadas do Windows (<span class="mono">powercfg</span>, <span class="mono">reg.exe</span>, <span class="mono">fsutil</span> e serviços nativos).
               </p>
               <p class="section-desc">
-                Antes de qualquer modificação, um snapshot completo com 21 hives <span class="mono">.reg</span> e Ponto de Restauração é salvo em <span class="mono">%APPDATA%</span>, permitindo reversão integral com o botão <strong>Restaurar Padrão do Windows</strong>.
+                Antes da primeira alteração, um cofre com 21 hives <span class="mono">.reg</span> originais é salvo em <span class="mono">%APPDATA%</span>, permitindo reversão completa pelo botão <strong>Restaurar Padrão do Windows</strong>.
               </p>
             </div>
 
@@ -672,14 +1407,14 @@
               </div>
               <div class="ac-pill">
                 <strong>EASY ANTI-CHEAT</strong>
-                <span>Sem alteração de arquivos de jogo</span>
+                <span>Zero toque em arquivos de jogo</span>
               </div>
               <div class="ac-pill">
-                <strong>BATTLEYE & VAC</strong>
-                <span>Apenas chaves oficiais do Windows</span>
+                <strong>BATTLEYE &amp; VAC</strong>
+                <span>Somente parâmetros nativos do OS</span>
               </div>
               <div class="ac-pill">
-                <strong>COFRE .REG AUTOMÁTICO</strong>
+                <strong>COFRE 21 HIVES .REG</strong>
                 <span>Restauração total em 1 clique</span>
               </div>
             </div>
@@ -687,14 +1422,14 @@
         </div>
       </section>
 
-      <!-- Matriz Free vs Pro (SEM PREÇOS) -->
+      <!-- 9. Matriz Gratuito vs Pro (SEM PREÇOS) -->
       <section class="section" id="comparativo">
         <div class="container">
-          <div class="section-head">
-            <div class="section-kicker mono">COMPARATIVO DE RECURSOS</div>
-            <h2 class="section-title">Versão Gratuita vs. Versão Pro</h2>
+          <div class="section-head center">
+            <div class="section-kicker mono">MODELO FREEMIUM TRANSPARENTE</div>
+            <h2 class="section-title">Comece grátis. Evolua quando quiser extrair o limite.</h2>
             <p class="section-desc">
-              Baixe e use a Versão Gratuita sem cartão de crédito e sem expiração. Quando quiser liberar o conjunto completo de kernel, rede e automação por jogo, ative com sua chave Pro.
+              Baixe a Versão Gratuita sem cartão de crédito e valide o diagnóstico real no seu hardware antes de decidir pela chave Pro.
             </p>
           </div>
 
@@ -702,17 +1437,17 @@
             <div class="tier-card">
               <div>
                 <span class="card-tag mono" style="color: var(--emerald)">SEMPRE GRATUITA</span>
-                <h3 style="font-size: 19px; margin-top: 10px">Versão Gratuita — Núcleo Essencial</h3>
+                <h3 style="font-size: 20px; margin-top: 10px">Versão Gratuita — Núcleo Essencial</h3>
                 <p style="font-size: 13px; color: var(--muted); margin-top: 4px">
-                  Diagnóstico real do sistema, telemetria completa e limpeza essencial.
+                  Telemetria completa, scanner de gargalos e limpeza essencial sem custo.
                 </p>
               </div>
               <ul class="tier-list">
-                <li><span class="check">[+]</span> Telemetria em tempo real (CPU, GPU, RAM DDR/MHz, Disco e Timer)</li>
-                <li><span class="check">[+]</span> Modo Jogo Padrão (purga de Standby RAM e pausa de processos leves)</li>
-                <li><span class="check">[+]</span> Limpeza de %TEMP%, cache de Launchers, Lixeira e Boot</li>
-                <li><span class="check">[+]</span> Laboratório completo de Polling Rate (até 8000 Hz) e Ping/Jitter</li>
-                <li><span class="check">[+]</span> Scanner completo de Gargalos (inclui detecção de VBS, Nagle e Shaders)</li>
+                <li><span class="check">[+]</span> Painel ao vivo (CPU, GPU, RAM DDR/MHz, Disco NVMe e Timer)</li>
+                <li><span class="check">[+]</span> Modo Jogo Padrão (Purga de Standby RAM &amp; pausa de processos leves)</li>
+                <li><span class="check">[+]</span> Limpeza de %TEMP%, Launchers, Lixeira, Boot e Apps UWP</li>
+                <li><span class="check">[+]</span> Laboratório Polling Rate (8000 Hz), Ping/Jitter e Gerador autoexec.cfg</li>
+                <li><span class="check">[+]</span> Raio-X completo de gargalos (inclui checagem de VBS, Nagle e Shaders)</li>
               </ul>
               <a
                 href="https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest/download/VORTEX-Setup-1.1.1.exe"
@@ -726,126 +1461,319 @@
             <div class="tier-card pro">
               <div>
                 <span class="card-tag mono" style="color: var(--amber)">ATIVAÇÃO POR CHAVE PRO</span>
-                <h3 style="font-size: 19px; margin-top: 10px; color: var(--emerald)">
+                <h3 style="font-size: 20px; margin-top: 10px; color: var(--emerald)">
                   Versão Pro — Suíte Competitiva Completa
                 </h3>
                 <p style="font-size: 13px; color: var(--muted); margin-top: 4px">
-                  Otimização avançada de kernel, baixa latência extrema e detecção por .exe.
+                  Kernel avançado, baixa latência extrema e automação inteligente por executável.
                 </p>
               </div>
               <ul class="tier-list">
-                <li><span class="check">[+]</span> Tudo da Versão Gratuita incluído sem limites</li>
-                <li><span class="check">[+]</span> Preset Competitivo (Desempenho Máximo, Core Unpark, MPO e 0x26)</li>
-                <li><span class="check">[+]</span> Timer do Kernel em 0.50 ms, Mouse 1:1 Raw e Modo MSI PCIe</li>
-                <li><span class="check">[+]</span> Remoção do Algoritmo de Nagle (TCPNoDelay) e Troca Rápida de DNS</li>
-                <li><span class="check">[+]</span> Limpeza Profunda de GPU Shader Cache (NVIDIA / AMD / DirectX)</li>
-                <li><span class="check">[+]</span> Detecção Automática (.exe) com ativação/reversão ao abrir o jogo</li>
+                <li><span class="check">[+]</span> Tudo da Versão Gratuita incluído</li>
+                <li><span class="check">[+]</span> Preset Competitivo: Desempenho Máximo, Core Unpark, HAGS, MPO e 0x26</li>
+                <li><span class="check">[+]</span> Kernel Timer em 0.50 ms, Mouse 1:1 Raw e Modo MSI em GPU/USB</li>
+                <li><span class="check">[+]</span> Remoção do Algoritmo de Nagle (TCPNoDelay) &amp; Troca Rápida de DNS</li>
+                <li><span class="check">[+]</span> Limpeza Profunda de GPU Shader Cache (NVIDIA DXCache / AMD DxCache)</li>
+                <li><span class="check">[+]</span> Detecção Automática (.exe) + Sincronização em Nuvem dos perfis</li>
               </ul>
               <a
                 href="https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest"
                 class="btn btn-amber"
                 style="margin-top: auto"
               >
-                Obter Chave Pro / Baixar Instalador
+                Baixar &amp; Ativar Chave Pro no App
               </a>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- FAQ -->
+      <!-- 10. CTA Final de Conversão -->
+      <section class="section">
+        <div class="container">
+          <div class="final-cta-card">
+            <div>
+              <div class="hero-pill mono" style="margin-bottom: 14px">
+                <span class="hero-dot"></span>
+                <span>PRONTO PARA TESTAR EM 60 SEGUNDOS</span>
+              </div>
+              <h2 class="section-title" style="margin-bottom: 10px">
+                Seu Windows está segurando o seu hardware. Resolva em 1 clique.
+              </h2>
+              <p class="section-desc">
+                Instale o VORTEX agora, execute o Raio-X gratuito no seu PC e veja na hora quanto de Standby RAM, Shader Cache e latência de Timer estão travando suas partidas.
+              </p>
+              <div class="final-guarantees mono">
+                <span>[OK] Backup .reg antes de tudo</span>
+                <span>[OK] Tolerância offline de 14 dias (Pro)</span>
+                <span>[OK] Desinstalável pelo Windows</span>
+              </div>
+            </div>
+
+            <div class="final-cta-right">
+              <div class="mono" style="font-size: 11px; color: var(--emerald)">DOWNLOAD OFICIAL V1.1.1</div>
+              <a
+                href="https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest/download/VORTEX-Setup-1.1.1.exe"
+                class="btn btn-primary"
+                style="width: 100%"
+              >
+                Baixar Instalador (.exe)
+              </a>
+              <a
+                href="https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest/download/VORTEX-Portable-1.1.1.exe"
+                class="btn btn-secondary"
+                style="width: 100%"
+              >
+                Baixar Versão Portátil
+              </a>
+              <div class="mono" style="font-size: 10.5px; color: var(--subtle); text-align: center">
+                Windows 10 / 11 (x64) • Verificação SHA-256 disponível
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 11. FAQ Accordion -->
       <section class="section" id="faq">
         <div class="container">
           <div class="section-head">
             <div class="section-kicker mono">PERGUNTAS FREQUENTES</div>
-            <h2 class="section-title">Transparência técnica antes de instalar.</h2>
+            <h2 class="section-title">Respostas diretas antes de instalar.</h2>
           </div>
 
-          <div class="faq-grid">
-            <article class="faq-item">
-              <h3>Por que o Windows SmartScreen pode exibir um aviso ao abrir o instalador?</h3>
+          <div class="faq-list">
+            <details class="faq-item" open>
+              <summary>Por que o Windows SmartScreen pode exibir aviso na primeira abertura?</summary>
               <p>
-                Softwares independentes recém-lançados sem certificado comercial de assinatura EV levam algumas semanas de downloads para construir reputação no Microsoft Defender SmartScreen. Caso apareça a tela azul, clique em <strong>Mais informações</strong> e depois em <strong>Executar assim mesmo</strong>. Todos os hashes SHA-256 estão disponíveis na página oficial de Releases.
+                Softwares independentes recém-lançados sem certificado comercial de assinatura EV levam algumas semanas para construir reputação automática no Windows Defender SmartScreen. Caso apareça a tela azul, clique em <strong>Mais informações</strong> e depois em <strong>Executar assim mesmo</strong>. Os hashes SHA-256 oficiais ficam publicados em cada Release.
               </p>
-            </article>
+            </details>
 
-            <article class="faq-item">
-              <h3>Todas as alterações são reversíveis caso eu queira voltar ao padrão?</h3>
+            <details class="faq-item" open>
+              <summary>Posso reverter tudo caso não goste de algum ajuste?</summary>
               <p>
-                Sim. Antes de aplicar o primeiro ajuste, o VORTEX exporta 21 hives originais do Registro e salva os estados originais dos serviços. Basta clicar em <strong>Restaurar Padrão do Windows</strong> na barra lateral ou no Cofre de Segurança para desfazer tudo em 1 clique.
+                Sim. Antes de modificar qualquer parâmetro, o cofre exporta 21 arquivos <span class="mono">.reg</span> originais e salva o estado dos serviços. Clique em <strong>Restaurar Padrão do Windows</strong> na barra lateral para desfazer tudo em 1 clique.
               </p>
-            </article>
+            </details>
 
-            <article class="faq-item">
-              <h3>Funciona com placas NVIDIA, AMD e processadores Intel ou Ryzen?</h3>
+            <details class="faq-item">
+              <summary>Funciona em placas AMD, NVIDIA e processadores Intel ou Ryzen?</summary>
               <p>
-                Sim. O VORTEX detecta automaticamente o fabricante da CPU e da GPU, adaptando os caminhos de Shader Cache (NVIDIA DXCache/GLCache, AMD DxCache, DirectX) e exibindo alertas específicos de segurança, como bloqueio automático de ajustes incompatíveis em CPUs com poucos núcleos ou HDs mecânicos.
+                Sim. O motor identifica automaticamente sua GPU e CPU, adaptando caminhos de Shader Cache (NVIDIA DXCache/GLCache, AMD DxCache, DirectX) e aplicando travas de segurança automáticas para não desligar recursos críticos em HDs mecânicos ou CPUs com 4 ou menos threads.
               </p>
-            </article>
+            </details>
 
-            <article class="faq-item">
-              <h3>Se minha internet cair, perco o acesso à minha licença Pro?</h3>
+            <details class="faq-item">
+              <summary>Como funciona a ativação da Chave Pro e a troca de computador?</summary>
               <p>
-                Não. A licença é vinculada ao <strong>ID do Dispositivo</strong> por token criptográfico assinado localmente com tolerância offline de 14 dias, mantendo todos os recursos Pro ativos mesmo sem conexão contínua.
+                A chave <span class="mono">XXXX-XXXX-XXXX-XXXX</span> é validada online no nosso servidor SaaS e vinculada ao <strong>ID do Dispositivo</strong> com tolerância offline de 14 dias. Se você formatar ou trocar de PC, basta clicar em <strong>Desvincular Dispositivo</strong> dentro do app para liberar a vaga.
               </p>
-            </article>
+            </details>
           </div>
         </div>
       </section>
     </main>
 
     <footer>
-      <div class="container footer-inner mono">
-        <span>VORTEX SYSTEMS • BY IGOR HENRIQUE DE OLIVEIRA</span>
-        <span>APIS NATIVAS DO WINDOWS • ROLLBACK .REG AUTOMÁTICO</span>
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <div class="brand" style="margin-bottom: 10px">
+              <div class="brand-mark">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <polyline
+                    points="2,13 7,13 9,8 12,18 15,5 18,15 20,13 22,13"
+                    stroke="#10B981"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </div>
+              <span>VORTEX</span>
+            </div>
+            <p style="max-width: 300px; font-size: 12.5px">
+              Suíte de preparação, telemetria e baixa latência para Windows 10/11 focada em estabilidade de quadros e reversibilidade total.
+            </p>
+          </div>
+
+          <div class="footer-col">
+            <h4>Produto</h4>
+            <ul>
+              <li><a href="#comparativo-manual">Antes &amp; Depois</a></li>
+              <li><a href="#telas">Telas do App</a></li>
+              <li><a href="#modulos">Módulos</a></li>
+              <li><a href="#comparativo">Gratuito vs. Pro</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h4>Downloads</h4>
+            <ul>
+              <li>
+                <a href="https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest/download/VORTEX-Setup-1.1.1.exe">
+                  Instalador Windows (.exe)
+                </a>
+              </li>
+              <li>
+                <a href="https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest/download/VORTEX-Portable-1.1.1.exe">
+                  Versão Portátil (.exe)
+                </a>
+              </li>
+              <li>
+                <a href="https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest">
+                  Todas as Releases &amp; SHA-256
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h4>Projeto</h4>
+            <ul>
+              <li><a href="https://github.com/IgorHenriquedeOliveira/vortex-optimizer">Repositório no GitHub</a></li>
+              <li><a href="#anticheat">Garantia Anti-Cheat</a></li>
+              <li><a href="#faq">Perguntas Frequentes</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="footer-bottom mono">
+          <span>VORTEX SYSTEMS • BY IGOR HENRIQUE DE OLIVEIRA</span>
+          <span>WINDOWS NATIVE APIS • ZERO INJEÇÃO • ROLLBACK .REG</span>
+        </div>
       </div>
     </footer>
 
     <script>
-      const btn = document.getElementById('sim-toggle-btn');
-      const low1 = document.getElementById('sim-low1');
-      const ft = document.getElementById('sim-ft');
-      const timer = document.getElementById('sim-timer');
-      const nagle = document.getElementById('sim-nagle');
-      const standby = document.getElementById('sim-standby');
-      const shaders = document.getElementById('sim-shaders');
-      const statusTitle = document.getElementById('sim-status-title');
-      const statusSub = document.getElementById('sim-status-sub');
+      // 1. Widget animado do Hero (alterna automaticamente e aceita clique manual)
+      const heroBtn = document.getElementById('hero-toggle-btn');
+      const heroPill = document.getElementById('hero-state-pill');
+      const heroFps = document.getElementById('hero-fps');
+      const heroChip = document.getElementById('hero-gain-chip');
+      const heroChartTag = document.getElementById('hero-chart-tag');
+      const heroSpark = document.getElementById('hero-spark');
+      const heroTimer = document.getElementById('hero-timer');
+      const heroStandby = document.getElementById('hero-standby');
+      const heroTcp = document.getElementById('hero-tcp');
+      const heroNote = document.getElementById('hero-auto-note');
 
       let boosted = false;
-      btn.addEventListener('click', () => {
-        boosted = !boosted;
-        if (boosted) {
-          low1.textContent = '178 FPS (+25%)';
-          low1.style.color = '#10B981';
-          ft.textContent = 'Frametime P99: 5.61 ms';
-          timer.textContent = '0.50 ms';
-          timer.style.color = '#10B981';
-          nagle.textContent = 'TCPNoDelay = 1 • Envio Imediato';
-          standby.textContent = '0.18 GB';
-          standby.style.color = '#10B981';
-          shaders.textContent = '0 MB (Limpo)';
-          shaders.style.color = '#10B981';
-          statusTitle.textContent = 'Suíte Competitiva Pro Ativa';
-          statusSub.textContent = 'Timer 0.50ms, Standby purgada e Plano Desempenho Máximo aplicados';
-          btn.textContent = 'Reverter Simulação';
-          btn.className = 'btn btn-secondary';
+      let autoCyclePaused = false;
+
+      function applyHeroVisual(active) {
+        boosted = active;
+        if (active) {
+          heroPill.textContent = 'MODO COMPETITIVO ATIVO';
+          heroPill.style.color = '#10B981';
+          heroFps.textContent = '184 FPS';
+          heroFps.style.color = '#10B981';
+          heroChip.textContent = '+28% 1% LOW ESTÁVEL';
+          heroChip.style.color = '#10B981';
+          heroChip.style.borderColor = 'rgba(16, 185, 129, 0.45)';
+          heroChartTag.textContent = 'Modo Jogo VORTEX aplicado';
+          heroChartTag.style.color = '#10B981';
+          heroSpark.setAttribute('stroke', '#10B981');
+          heroSpark.setAttribute(
+            'points',
+            '4,44 36,41 68,36 100,26 132,18 164,17 196,16 228,17 260,15 292,16 324,15 356,15'
+          );
+          heroTimer.textContent = '0.50 ms';
+          heroTimer.style.color = '#10B981';
+          heroStandby.textContent = '0.18 GB';
+          heroStandby.style.color = '#10B981';
+          heroTcp.textContent = 'NoDelay = 1';
+          heroTcp.style.color = '#10B981';
+          heroBtn.textContent = 'Ver Padrão';
+          heroBtn.className = 'btn btn-secondary';
         } else {
-          low1.textContent = '142 FPS';
-          low1.style.color = '#8B92A0';
-          ft.textContent = 'Frametime P99: 7.04 ms';
-          timer.textContent = '1.00 ms';
-          timer.style.color = '#F59E0B';
-          nagle.textContent = 'Nagle TCP: Agrupamento Ativo';
-          standby.textContent = '4.20 GB';
-          standby.style.color = '#F3F4F6';
-          shaders.textContent = '680 MB';
-          shaders.style.color = '#3B82F6';
-          statusTitle.textContent = 'Estado Padrão do Windows';
-          statusSub.textContent = 'Clique para simular o impacto das otimizações no seu sistema';
-          btn.textContent = 'Simular Modo Jogo';
-          btn.className = 'btn btn-primary';
+          heroPill.textContent = 'PADRÃO WINDOWS';
+          heroPill.style.color = '#F59E0B';
+          heroFps.textContent = '144 FPS';
+          heroFps.style.color = '#F3F4F6';
+          heroChip.textContent = 'BASE SEM BOOST';
+          heroChip.style.color = '#8B92A0';
+          heroChip.style.borderColor = '#22262F';
+          heroChartTag.textContent = 'Oscilação detectada';
+          heroChartTag.style.color = '#F59E0B';
+          heroSpark.setAttribute('stroke', '#F59E0B');
+          heroSpark.setAttribute(
+            'points',
+            '4,46 36,38 68,52 100,32 132,54 164,42 196,49 228,36 260,51 292,40 324,48 356,43'
+          );
+          heroTimer.textContent = '1.00 ms';
+          heroTimer.style.color = '#F59E0B';
+          heroStandby.textContent = '3.80 GB';
+          heroStandby.style.color = '#F3F4F6';
+          heroTcp.textContent = 'Nagle On';
+          heroTcp.style.color = '#8B92A0';
+          heroBtn.textContent = 'Simular Boost';
+          heroBtn.className = 'btn btn-primary';
         }
+      }
+
+      heroBtn.addEventListener('click', () => {
+        autoCyclePaused = true;
+        heroNote.textContent = 'Controle manual ativado';
+        applyHeroVisual(!boosted);
+      });
+
+      setInterval(() => {
+        if (!autoCyclePaused) applyHeroVisual(!boosted);
+      }, 3600);
+
+      // 2. Tabs interativas das 5 telas reais do aplicativo
+      const SCREENS = {
+        dashboard: {
+          src: './media/dashboard.png',
+          alt: 'Central de Comando do VORTEX Optimizer',
+          text: 'Leitura ao vivo (6ms) de CPU, GPU, RAM (DDR/MHz), Disco NVMe, Timer do Kernel e Detecção Automática de Jogos (.exe).',
+          tag: 'MODULO: CENTRAL DE COMANDO',
+        },
+        optimizer: {
+          src: './media/optimizer.png',
+          alt: 'Otimização de Kernel e FPS do VORTEX',
+          text: 'Matriz em 2 colunas com 25+ parâmetros reais, semáforo de impacto e aplicação em lote com um único prompt UAC.',
+          tag: 'MODULO: KERNEL & FPS',
+        },
+        inputlag: {
+          src: './media/input-lag.png',
+          alt: 'Laboratório de Input Lag e Rede do VORTEX',
+          text: 'Trava de Timer em 0.50 ms, Mouse 1:1 Raw, Modo MSI para GPU/USB, remoção de Nagle (TCPNoDelay) e gerador autoexec.cfg.',
+          tag: 'MODULO: INPUT LAG & REDE',
+        },
+        cleaner: {
+          src: './media/cleaner.png',
+          alt: 'Limpeza Profunda de Shader Cache e Boot do VORTEX',
+          text: 'Inspetor visual com barra segmentada de Shader Cache (NVIDIA/AMD/DirectX), Temporários, Lixeira e controle de Boot.',
+          tag: 'MODULO: LIMPEZA PROFUNDA',
+        },
+        benchmark: {
+          src: './media/benchmark.png',
+          alt: 'Raio-X do Sistema e Diagnóstico do VORTEX',
+          text: 'Raio-X gratuito ordenado por impacto, testador de Polling Rate até 8000 Hz, tempo de reação e comparativo Antes vs. Depois.',
+          tag: 'MODULO: TESTES & DIAGNÓSTICO',
+        },
+      };
+
+      const showcaseImg = document.getElementById('showcase-img');
+      const showcaseText = document.getElementById('showcase-text');
+      const showcaseTag = document.getElementById('showcase-tag');
+      const tabButtons = document.querySelectorAll('#showcase-tabs .tab-btn');
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-screen');
+          const data = SCREENS[key];
+          if (!data) return;
+          tabButtons.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          showcaseImg.src = data.src;
+          showcaseImg.alt = data.alt;
+          showcaseText.textContent = data.text;
+          showcaseTag.textContent = data.tag;
+        });
       });
     </script>
   </body>
