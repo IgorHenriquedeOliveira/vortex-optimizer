@@ -22,7 +22,7 @@ supabase link --project-ref SEU_PROJECT_REF
 supabase secrets set \
   RESEND_API_KEY="re_..." \
   VORTEX_MAIL_FROM="VORTEX <licencas@seudominio.com>" \
-  VORTEX_DOWNLOAD_URL="https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest/download/VORTEX-Setup-1.0.1.exe" \
+  VORTEX_DOWNLOAD_URL="https://github.com/IgorHenriquedeOliveira/vortex-optimizer/releases/latest/download/VORTEX-Setup-1.1.0.exe" \
   KIWIFY_WEBHOOK_TOKEN="seu_token_kiwify"
 
 # Publique as funções
