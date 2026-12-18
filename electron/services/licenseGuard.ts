@@ -27,11 +27,11 @@ export interface ServerValidationResult {
   revoked?: boolean;
   provider: LicenseProviderName;
   email?: string;
+  signedToken?: SignedLicenseToken;
   error?: string;
 }
 
 const LICENSE_KEY_REGEX = /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
-const OFFLINE_GRACE_MS = SAAS_CONFIG.offlineGraceDays * 24 * 60 * 60 * 1000;
 
 function getTokenPath(): string {
   return path.join(app.getPath('userData'), 'license-token.json');
@@ -60,26 +60,49 @@ function hashLicenseKey(cleanedKey: string): string {
   return crypto.createHash('sha256').update(`VORTEX-KEY::${cleanedKey}`).digest('hex');
 }
 
-function getSigningSecret(deviceId: string): Buffer {
-  return crypto
-    .createHash('sha256')
-    .update(`vortex-saas-hmac-2026::${deviceId}::win32-prod`)
-    .digest();
+function canonicalTokenMessage(payload: Omit<SignedLicenseToken, 'signature'>): Buffer {
+  return Buffer.from(
+    JSON.stringify({
+      tier: payload.tier,
+      deviceId: payload.deviceId,
+      licenseHash: payload.licenseHash,
+      licenseKeyMasked: payload.licenseKeyMasked,
+      email: payload.email,
+      provider: payload.provider,
+      issuedAt: payload.issuedAt,
+      lastVerifiedAt: payload.lastVerifiedAt,
+      offlineGraceUntil: payload.offlineGraceUntil,
+    }),
+    'utf8'
+  );
 }
 
-function signTokenPayload(payload: Omit<SignedLicenseToken, 'signature'>): string {
-  const canonical = JSON.stringify({
-    tier: payload.tier,
-    deviceId: payload.deviceId,
-    licenseHash: payload.licenseHash,
-    licenseKeyMasked: payload.licenseKeyMasked,
-    email: payload.email,
-    provider: payload.provider,
-    issuedAt: payload.issuedAt,
-    lastVerifiedAt: payload.lastVerifiedAt,
-    offlineGraceUntil: payload.offlineGraceUntil,
-  });
-  return crypto.createHmac('sha256', getSigningSecret(payload.deviceId)).update(canonical).digest('hex');
+/**
+ * Verifica criptograficamente a assinatura Ed25519 emitida pela Edge Function usando
+ * exclusivamente a chave pública embarcada (nenhuma chave privada existe no cliente).
+ */
+export function verifyEd25519TokenSignature(token: SignedLicenseToken): boolean {
+  try {
+    if (!token || !token.signature || !/^[0-9a-f]{128}$/i.test(token.signature)) {
+      return false;
+    }
+    const pubKey = crypto.createPublicKey(SAAS_CONFIG.licensePublicKeyPem);
+    const message = canonicalTokenMessage({
+      tier: token.tier,
+      deviceId: token.deviceId,
+      licenseHash: token.licenseHash,
+      licenseKeyMasked: token.licenseKeyMasked,
+      email: token.email,
+      provider: token.provider,
+      issuedAt: token.issuedAt,
+      lastVerifiedAt: token.lastVerifiedAt,
+      offlineGraceUntil: token.offlineGraceUntil,
+    });
+    const sigBuf = Buffer.from(token.signature, 'hex');
+    return crypto.verify(null, message, pubKey, sigBuf);
+  } catch {
+    return false;
+  }
 }
 
 export function isValidLicenseKeyFormat(rawKey: string): boolean {
@@ -101,7 +124,7 @@ function buildAuthHeaders(): Record<string, string> {
 
 /**
  * Valida e ativa uma chave PRO diretamente contra o servidor SaaS (Supabase Edge Function).
- * Não aceita ativação offline ou chaves locais sem aprovação explícita do backend.
+ * Aceita somente tokens assinados pelo servidor em Ed25519 vinculados a este Device ID.
  */
 export async function activateLicenseOnServer(opts: {
   licenseKey: string;
@@ -150,10 +173,11 @@ export async function activateLicenseOnServer(opts: {
       valid?: boolean;
       provider?: LicenseProviderName;
       customer_email?: string;
+      signedToken?: SignedLicenseToken;
       error?: string;
     };
 
-    if (!response.ok || !payload.valid) {
+    if (!response.ok || !payload.valid || !payload.signedToken) {
       return {
         valid: false,
         provider: payload.provider ?? 'supabase',
@@ -161,10 +185,22 @@ export async function activateLicenseOnServer(opts: {
       };
     }
 
+    if (
+      payload.signedToken.deviceId !== opts.deviceId ||
+      !verifyEd25519TokenSignature(payload.signedToken)
+    ) {
+      return {
+        valid: false,
+        provider: 'supabase',
+        error: 'Assinatura criptográfica do servidor inválida para este dispositivo.',
+      };
+    }
+
     return {
       valid: true,
       provider: payload.provider ?? 'supabase',
       email: payload.customer_email || opts.email.trim(),
+      signedToken: payload.signedToken,
     };
   } catch {
     return {
@@ -199,6 +235,7 @@ export async function revalidateLicenseOnServer(token: SignedLicenseToken): Prom
         license_hash: token.licenseHash,
         device_id: token.deviceId,
         email: token.email,
+        issued_at: token.issuedAt,
       }),
       signal: controller.signal,
     });
@@ -207,6 +244,7 @@ export async function revalidateLicenseOnServer(token: SignedLicenseToken): Prom
     const payload = (await response.json().catch(() => ({}))) as {
       valid?: boolean;
       revoked?: boolean;
+      signedToken?: SignedLicenseToken;
     };
 
     if (response.status === 401 || response.status === 403 || payload.revoked || payload.valid === false) {
@@ -214,25 +252,15 @@ export async function revalidateLicenseOnServer(token: SignedLicenseToken): Prom
       return { status: 'revoked' };
     }
 
-    if (response.ok && payload.valid) {
-      const now = Date.now();
-      const unsigned: Omit<SignedLicenseToken, 'signature'> = {
-        tier: 'PRO',
-        deviceId: token.deviceId,
-        licenseHash: token.licenseHash,
-        licenseKeyMasked: token.licenseKeyMasked,
-        email: token.email,
-        provider: token.provider,
-        issuedAt: token.issuedAt,
-        lastVerifiedAt: now,
-        offlineGraceUntil: now + OFFLINE_GRACE_MS,
-      };
-      const refreshed: SignedLicenseToken = {
-        ...unsigned,
-        signature: signTokenPayload(unsigned),
-      };
-      await fs.writeFile(getTokenPath(), JSON.stringify(refreshed, null, 2), 'utf8');
-      return { status: 'valid', refreshedToken: refreshed };
+    if (
+      response.ok &&
+      payload.valid &&
+      payload.signedToken &&
+      payload.signedToken.deviceId === getDeviceId() &&
+      verifyEd25519TokenSignature(payload.signedToken)
+    ) {
+      await saveVerifiedLicenseToken(payload.signedToken);
+      return { status: 'valid', refreshedToken: payload.signedToken };
     }
 
     return { status: 'offline' };
@@ -297,30 +325,11 @@ export async function syncProfilesToSaasServer(
   }
 }
 
-export async function issueSignedLicenseToken(opts: {
-  licenseKey: string;
-  email: string;
-  provider: LicenseProviderName;
-}): Promise<SignedLicenseToken> {
-  const deviceId = getDeviceId();
-  const cleaned = opts.licenseKey.trim().toUpperCase();
-  const now = Date.now();
-  const unsigned: Omit<SignedLicenseToken, 'signature'> = {
-    tier: 'PRO',
-    deviceId,
-    licenseHash: hashLicenseKey(cleaned),
-    licenseKeyMasked: maskLicenseKey(cleaned),
-    email: opts.email,
-    provider: opts.provider,
-    issuedAt: now,
-    lastVerifiedAt: now,
-    offlineGraceUntil: now + OFFLINE_GRACE_MS,
-  };
-  const token: SignedLicenseToken = {
-    ...unsigned,
-    signature: signTokenPayload(unsigned),
-  };
-
+export async function saveVerifiedLicenseToken(token: SignedLicenseToken): Promise<SignedLicenseToken> {
+  const expectedDeviceId = getDeviceId();
+  if (token.deviceId !== expectedDeviceId || !verifyEd25519TokenSignature(token)) {
+    throw new Error('Token de licença não passou na verificação Ed25519.');
+  }
   await fs.mkdir(app.getPath('userData'), { recursive: true });
   await fs.writeFile(getTokenPath(), JSON.stringify(token, null, 2), 'utf8');
   return token;
@@ -334,29 +343,12 @@ export async function loadVerifiedLicenseToken(): Promise<SignedLicenseToken | n
     if (!parsed || parsed.deviceId !== expectedDeviceId || parsed.tier !== 'PRO' || !parsed.licenseHash) {
       return null;
     }
-
-    const expectedSig = signTokenPayload({
-      tier: parsed.tier,
-      deviceId: parsed.deviceId,
-      licenseHash: parsed.licenseHash,
-      licenseKeyMasked: parsed.licenseKeyMasked,
-      email: parsed.email,
-      provider: parsed.provider,
-      issuedAt: parsed.issuedAt,
-      lastVerifiedAt: parsed.lastVerifiedAt,
-      offlineGraceUntil: parsed.offlineGraceUntil,
-    });
-
-    const a = Buffer.from(parsed.signature || '', 'hex');
-    const b = Buffer.from(expectedSig, 'hex');
-    if (a.length === 0 || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    if (!verifyEd25519TokenSignature(parsed)) {
       return null;
     }
-
     if (Date.now() > parsed.offlineGraceUntil) {
       return null;
     }
-
     return parsed;
   } catch {
     return null;

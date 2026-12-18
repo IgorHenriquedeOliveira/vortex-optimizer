@@ -13,6 +13,8 @@ import {
   ShieldCheck,
   ArrowRight,
   Radar,
+  CheckCircle2,
+  X,
 } from 'lucide-react';
 import type {
   AutoDetectGameEntry,
@@ -64,6 +66,22 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [customExeName, setCustomExeName] = useState('');
   const [customGameTitle, setCustomGameTitle] = useState('');
   const [scanningLibrary, setScanningLibrary] = useState(false);
+  const [showGuide, setShowGuide] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('vortex_hide_guide') !== '1';
+    } catch {
+      return true;
+    }
+  });
+
+  const handleToggleGuide = (next: boolean) => {
+    setShowGuide(next);
+    try {
+      localStorage.setItem('vortex_hide_guide', next ? '0' : '1');
+    } catch {
+      // ignora em modo privado
+    }
+  };
 
   const handleScanLibrary = async () => {
     if (tier !== 'PRO') {
@@ -246,11 +264,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <TelemetrySparkline values={gpuHistory} max={100} color="#10B981" height={24} />
         </div>
 
-        {/* RAM (Roxo) */}
+        {/* RAM (Azul Técnico) */}
         <div className="bg-[#111317] border border-[#22262F] rounded-md p-3.5 flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-[11px] font-medium text-[#8B92A0]">
-              <MemoryStick className="w-3.5 h-3.5 text-[#8B5CF6]" strokeWidth={1.5} />
+              <MemoryStick className="w-3.5 h-3.5 text-[#3B82F6]" strokeWidth={1.5} />
               RAM
             </span>
             <span className="font-telemetry text-sm font-semibold text-[#F3F4F6]">
@@ -263,11 +281,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 ? `${telemetry.memory.ramType} • ${Math.round(telemetry.memory.totalGb)} GB`
                 : 'Consultando RAM...'}
             </span>
-            <span className="px-1.5 py-0.5 rounded text-[10px] font-telemetry bg-[#8B5CF6]/10 text-[#8B5CF6] border border-[#8B5CF6]/25 shrink-0">
+            <span className="px-1.5 py-0.5 rounded text-[10px] font-telemetry bg-[#3B82F6]/10 text-[#3B82F6] border border-[#3B82F6]/25 shrink-0">
               {telemetry?.memory.ramSpeedMhz ? `${telemetry.memory.ramSpeedMhz} MHz` : telemetry?.memory.ramType ?? 'DDR'}
             </span>
           </div>
-          <TelemetrySparkline values={ramHistory} max={100} color="#8B5CF6" height={24} />
+          <TelemetrySparkline values={ramHistory} max={100} color="#3B82F6" height={24} />
         </div>
 
         {/* DISCO (Laranja) */}
@@ -379,22 +397,92 @@ export const Dashboard: React.FC<DashboardProps> = ({
               >
                 {telemetry ? `${telemetry.system.timerResolutionMs.toFixed(2)} ms` : '--'}
               </div>
+              <div className="text-[9.5px] font-sans text-[#565D6D] mt-0.5">Meta ideal: 0.50 ms</div>
             </div>
             <div className="px-2.5 py-2 rounded bg-[#0A0B0E] border border-[#22262F]">
               <div className="text-[10px] text-[#565D6D]">STANDBY RAM</div>
               <div className="text-[#F59E0B]">
                 {telemetry ? `${telemetry.memory.standbyGb.toFixed(2)} GB` : '--'}
               </div>
+              <div className="text-[9.5px] font-sans text-[#565D6D] mt-0.5">Cache preso em RAM</div>
             </div>
             <div className="px-2.5 py-2 rounded bg-[#0A0B0E] border border-[#22262F]">
               <div className="text-[10px] text-[#565D6D]">MONITOR</div>
               <div className="text-[#F3F4F6]">
                 {telemetry?.system.monitorHz ? `${telemetry.system.monitorHz} Hz` : '-- Hz'}
               </div>
+              <div className="text-[9.5px] font-sans text-[#565D6D] mt-0.5">Taxa atual da tela</div>
             </div>
           </div>
         </div>
       </div>
+
+      {/* Guia Prático de Uso (3 Passos claros para qualquer jogador) */}
+      {showGuide ? (
+        <div className="bg-[#111317] border border-[#22262F] rounded-md p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" strokeWidth={1.5} />
+              <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-[#8B92A0]">
+                COMO COMEÇAR NO VORTEX (3 PASSOS SIMPLES)
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleToggleGuide(false)}
+              className="text-[11px] text-[#565D6D] hover:text-[#F3F4F6] flex items-center gap-1"
+            >
+              <span>Ocultar guia</span>
+              <X className="w-3 h-3" strokeWidth={1.5} />
+            </button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+            <button
+              type="button"
+              onClick={() => onNavigateModule('benchmarks')}
+              className="text-left p-2.5 rounded bg-[#181B20]/80 border border-[#22262F] hover:border-[#3B82F6]/50 transition-colors"
+            >
+              <div className="font-telemetry text-[10px] text-[#3B82F6]">PASSO 01 • GRATUITO</div>
+              <div className="text-xs font-semibold text-[#F3F4F6] mt-0.5">Fazer Raio-X de Gargalos</div>
+              <div className="text-[11px] text-[#8B92A0] mt-0.5">
+                Descubra o que está causando input lag ou engasgos no seu PC.
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateModule('optimizer')}
+              className="text-left p-2.5 rounded bg-[#181B20]/80 border border-[#22262F] hover:border-[#10B981]/50 transition-colors"
+            >
+              <div className="font-telemetry text-[10px] text-[#10B981]">PASSO 02 • 1 CLIQUE</div>
+              <div className="text-xs font-semibold text-[#F3F4F6] mt-0.5">Aplicar Preset Recomendado</div>
+              <div className="text-[11px] text-[#8B92A0] mt-0.5">
+                Aplique o Modo Seguro ou Competitivo (PRO) sem editar Registro na mão.
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateModule('cleaner')}
+              className="text-left p-2.5 rounded bg-[#181B20]/80 border border-[#22262F] hover:border-[#10B981]/50 transition-colors"
+            >
+              <div className="font-telemetry text-[10px] text-[#F59E0B]">PASSO 03 • MANUTENÇÃO</div>
+              <div className="text-xs font-semibold text-[#F3F4F6] mt-0.5">Limpar Cache &amp; Shaders</div>
+              <div className="text-[11px] text-[#8B92A0] mt-0.5">
+                Remova arquivos temporários e shaders antigos que geram travamentos.
+              </div>
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => handleToggleGuide(true)}
+            className="text-[11px] text-[#565D6D] hover:text-[#10B981] transition-colors"
+          >
+            Mostrar guia de 3 passos
+          </button>
+        </div>
+      )}
 
       {/* Barra de Metadados do Sistema (estilo bancada) */}
       <div className="bg-[#111317] border border-[#22262F] rounded-md px-4 py-3 grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
@@ -493,7 +581,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
         <table className="w-full text-left text-xs">
           <tbody className="divide-y divide-[#22262F]">
-            {autoGames.map((game) => (
+            {autoGames.length === 0 ? (
+              <tr>
+                <td className="px-4 py-4 text-[#8B92A0] text-center">
+                  Nenhum jogo cadastrado ainda — clique em <strong className="text-[#F3F4F6]">Escanear Steam/Epic/Riot</strong> ou adicione o <span className="font-telemetry">.exe</span> manualmente para ativar o Modo Jogo automático.
+                </td>
+              </tr>
+            ) : (
+              autoGames.map((game) => (
               <tr key={game.id} className="hover:bg-[#181B20]/40">
                 <td className="px-4 py-2 font-medium text-[#F3F4F6]">{game.name}</td>
                 <td className="px-4 py-2 font-telemetry text-[#10B981]">{game.exeName}</td>
@@ -522,7 +617,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   </div>
                 </td>
               </tr>
-            ))}
+              ))
+            )}
           </tbody>
         </table>
       </div>

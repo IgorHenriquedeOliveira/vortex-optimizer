@@ -1,16 +1,30 @@
 // Supabase Edge Function: admin-api
-// Painel administrativo protegido para criar, listar, revogar, excluir e desvincular chaves do VORTEX.
+// Painel administrativo protegido com CORS restrito e rate-limiting anti-brute-force.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-admin-token',
-  'Content-Type': 'application/json',
-};
+const ALLOWED_ORIGINS = new Set([
+  'https://igorhenriquedeoliveira.github.io',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://127.0.0.1:8080',
+]);
 
-function json(body: Record<string, unknown>, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: corsHeaders });
+function buildCorsHeaders(req: Request): Record<string, string> {
+  const origin = req.headers.get('origin') ?? '';
+  const allowedOrigin = ALLOWED_ORIGINS.has(origin)
+    ? origin
+    : 'https://igorhenriquedeoliveira.github.io';
+  return {
+    'Access-Control-Allow-Origin': allowedOrigin,
+    Vary: 'Origin',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-admin-token',
+    'Content-Type': 'application/json',
+  };
+}
+
+function json(req: Request, body: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: buildCorsHeaders(req) });
 }
 
 const KEY_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -73,30 +87,31 @@ function constantTimeEqual(a: string, b: string): boolean {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-  if (req.method !== 'POST') return json({ ok: false, error: 'Método não permitido.' }, 405);
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: buildCorsHeaders(req) });
+  if (req.method !== 'POST') return json(req, { ok: false, error: 'Método não permitido.' }, 405);
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
   const adminPassword = Deno.env.get('VORTEX_ADMIN_PASSWORD') ?? '';
   if (!supabaseUrl || !serviceKey) {
-    return json({ ok: false, error: 'Configuração Supabase ausente.' }, 500);
+    return json(req, { ok: false, error: 'Configuração Supabase ausente.' }, 500);
   }
 
   let body: Record<string, any>;
   try {
     body = await req.json();
   } catch {
-    return json({ ok: false, error: 'JSON inválido.' }, 400);
+    return json(req, { ok: false, error: 'JSON inválido.' }, 400);
   }
 
   const action = String(body.action ?? '');
   const supabase = createClient(supabaseUrl, serviceKey);
 
-  // 1. Login por senha mestra configurada nas Secrets do Supabase (VORTEX_ADMIN_PASSWORD)
+  // 1. Login por senha mestra com proteção anti-brute-force (6 tentativas -> bloqueio 15 min)
   if (action === 'login') {
     if (!adminPassword) {
       return json(
+        req,
         {
           ok: false,
           needsSecretSetup: true,
@@ -106,13 +121,43 @@ Deno.serve(async (req) => {
         503
       );
     }
+
+    const clientIp =
+      req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      req.headers.get('cf-connecting-ip') ||
+      'global-admin';
+    const rateBucket = `adm:${clientIp.slice(0, 48)}`;
+
     const candidate = String(body.password ?? '');
     if (!constantTimeEqual(candidate, adminPassword)) {
-      return json({ ok: false, error: 'Senha administrativa incorreta.' }, 401);
+      const { data: rl } = await supabase
+        .rpc('_internal_check_rate_limit', {
+          p_bucket: rateBucket,
+          p_max_attempts: 6,
+          p_window_seconds: 900,
+          p_lock_seconds: 900,
+        })
+        .maybeSingle();
+
+      if (rl && rl.allowed === false) {
+        return json(
+          req,
+          {
+            ok: false,
+            error: `Muitas tentativas inválidas. Acesso bloqueado por ${Math.ceil((rl.retry_after_seconds ?? 900) / 60)} min.`,
+          },
+          429
+        );
+      }
+
+      return json(req, { ok: false, error: 'Senha administrativa incorreta.' }, 401);
     }
+
+    await supabase.rpc('_internal_reset_rate_limit', { p_bucket: rateBucket });
+
     const expMs = Date.now() + 12 * 60 * 60 * 1000;
     const token = await signAdminSession(serviceKey, expMs);
-    return json({ ok: true, token, expiresAt: expMs });
+    return json(req, { ok: true, token, expiresAt: expMs });
   }
 
   // 2. Autenticação das demais rotas via x-admin-token (HMAC) OU Supabase Auth JWT (app_metadata.role === 'admin')
@@ -133,7 +178,7 @@ Deno.serve(async (req) => {
   }
 
   if (!authorized) {
-    return json({ ok: false, error: 'Sessão expirada ou não autorizada.' }, 401);
+    return json(req, { ok: false, error: 'Sessão expirada ou não autorizada.' }, 401);
   }
 
   // 3. Ações de gestão
@@ -141,11 +186,15 @@ Deno.serve(async (req) => {
     const [licRes, actRes, whRes] = await Promise.all([
       supabase.from('licenses').select('*').order('created_at', { ascending: false }).limit(250),
       supabase.from('license_activations').select('*').order('last_seen_at', { ascending: false }),
-      supabase.from('webhook_events').select('id, provider, event_id, event_type, created_at').order('created_at', { ascending: false }).limit(30),
+      supabase
+        .from('webhook_events')
+        .select('id, provider, event_id, event_type, created_at')
+        .order('created_at', { ascending: false })
+        .limit(30),
     ]);
 
     if (licRes.error) {
-      return json({ ok: false, error: licRes.error.message }, 500);
+      return json(req, { ok: false, error: licRes.error.message }, 500);
     }
 
     const actsByLic = new Map<string, any[]>();
@@ -167,7 +216,7 @@ Deno.serve(async (req) => {
       boundDevices: (actRes.data ?? []).length,
     };
 
-    return json({ ok: true, stats, licenses: items, webhooks: whRes.data ?? [] });
+    return json(req, { ok: true, stats, licenses: items, webhooks: whRes.data ?? [] });
   }
 
   if (action === 'create') {
@@ -179,7 +228,7 @@ Deno.serve(async (req) => {
       : 'manual';
 
     if (!email || !email.includes('@')) {
-      return json({ ok: false, error: 'Informe um e-mail válido para vincular a licença.' }, 400);
+      return json(req, { ok: false, error: 'Informe um e-mail válido para vincular a licença.' }, 400);
     }
 
     const licenseKey = generateLicenseKey();
@@ -200,51 +249,51 @@ Deno.serve(async (req) => {
       .single();
 
     if (error) {
-      return json({ ok: false, error: error.message }, 500);
+      return json(req, { ok: false, error: error.message }, 500);
     }
 
-    return json({ ok: true, license: { ...inserted, activations: [] } });
+    return json(req, { ok: true, license: { ...inserted, activations: [] } });
   }
 
   if (action === 'set-status') {
     const licenseId = String(body.licenseId ?? '');
     const status = String(body.status ?? '');
     if (!licenseId || !['active', 'revoked', 'expired'].includes(status)) {
-      return json({ ok: false, error: 'Parâmetros inválidos.' }, 400);
+      return json(req, { ok: false, error: 'Parâmetros inválidos.' }, 400);
     }
     const { error } = await supabase.from('licenses').update({ status }).eq('id', licenseId);
-    if (error) return json({ ok: false, error: error.message }, 500);
-    return json({ ok: true });
+    if (error) return json(req, { ok: false, error: error.message }, 500);
+    return json(req, { ok: true });
   }
 
   if (action === 'set-max-devices') {
     const licenseId = String(body.licenseId ?? '');
     const maxDevices = Math.max(1, Math.min(10, Number(body.maxDevices || 1)));
-    if (!licenseId) return json({ ok: false, error: 'licenseId obrigatório.' }, 400);
+    if (!licenseId) return json(req, { ok: false, error: 'licenseId obrigatório.' }, 400);
     const { error } = await supabase.from('licenses').update({ max_devices: maxDevices }).eq('id', licenseId);
-    if (error) return json({ ok: false, error: error.message }, 500);
-    return json({ ok: true });
+    if (error) return json(req, { ok: false, error: error.message }, 500);
+    return json(req, { ok: true });
   }
 
   if (action === 'unlink-device') {
     const licenseId = String(body.licenseId ?? '');
     const deviceId = body.deviceId ? String(body.deviceId) : null;
-    if (!licenseId) return json({ ok: false, error: 'licenseId obrigatório.' }, 400);
+    if (!licenseId) return json(req, { ok: false, error: 'licenseId obrigatório.' }, 400);
 
     let q = supabase.from('license_activations').delete().eq('license_id', licenseId);
     if (deviceId) q = q.eq('device_id', deviceId);
     const { error } = await q;
-    if (error) return json({ ok: false, error: error.message }, 500);
-    return json({ ok: true });
+    if (error) return json(req, { ok: false, error: error.message }, 500);
+    return json(req, { ok: true });
   }
 
   if (action === 'delete') {
     const licenseId = String(body.licenseId ?? '');
-    if (!licenseId) return json({ ok: false, error: 'licenseId obrigatório.' }, 400);
+    if (!licenseId) return json(req, { ok: false, error: 'licenseId obrigatório.' }, 400);
     const { error } = await supabase.from('licenses').delete().eq('id', licenseId);
-    if (error) return json({ ok: false, error: error.message }, 500);
-    return json({ ok: true });
+    if (error) return json(req, { ok: false, error: error.message }, 500);
+    return json(req, { ok: true });
   }
 
-  return json({ ok: false, error: 'Ação desconhecida.' }, 400);
+  return json(req, { ok: false, error: 'Ação desconhecida.' }, 400);
 });

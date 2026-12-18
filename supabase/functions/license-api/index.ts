@@ -1,5 +1,5 @@
 // Supabase Edge Function: license-api
-// Gerencia ativação de chaves, heartbeat de verificação, desvinculação de PC e backup em nuvem.
+// Ativação, revalidação com assinatura assimétrica Ed25519, proteção anti-brute-force e cloud sync.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -9,8 +9,68 @@ const corsHeaders = {
   'Content-Type': 'application/json',
 };
 
+const OFFLINE_GRACE_MS = 14 * 24 * 60 * 60 * 1000;
+
 function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: corsHeaders });
+}
+
+function maskKey(raw: string): string {
+  const cleaned = raw.trim().toUpperCase();
+  if (cleaned.length < 14) return 'VRTX-••••-••••-••••';
+  return `${cleaned.slice(0, 9)}••••-${cleaned.slice(-4)}`;
+}
+
+function base64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+async function signPayloadEd25519(
+  supabase: ReturnType<typeof createClient>,
+  payload: Record<string, unknown>
+): Promise<string> {
+  let privB64 = (Deno.env.get('VORTEX_ED25519_PRIVATE_KEY') ?? '').trim();
+  if (!privB64) {
+    const { data, error } = await supabase
+      .rpc('_internal_get_signing_key', { p_id: 'ed25519-v1' })
+      .maybeSingle();
+    if (error || !data?.private_key_pkcs8_b64) {
+      throw new Error('Chave privada Ed25519 indisponível no servidor.');
+    }
+    privB64 = String(data.private_key_pkcs8_b64).trim();
+  }
+
+  const key = await crypto.subtle.importKey(
+    'pkcs8',
+    base64ToBytes(privB64),
+    { name: 'Ed25519' },
+    false,
+    ['sign']
+  );
+
+  const canonical = JSON.stringify({
+    tier: payload.tier,
+    deviceId: payload.deviceId,
+    licenseHash: payload.licenseHash,
+    licenseKeyMasked: payload.licenseKeyMasked,
+    email: payload.email,
+    provider: payload.provider,
+    issuedAt: payload.issuedAt,
+    lastVerifiedAt: payload.lastVerifiedAt,
+    offlineGraceUntil: payload.offlineGraceUntil,
+  });
+
+  const sig = await crypto.subtle.sign('Ed25519', key, new TextEncoder().encode(canonical));
+  return bytesToHex(new Uint8Array(sig));
 }
 
 Deno.serve(async (req) => {
@@ -36,6 +96,7 @@ Deno.serve(async (req) => {
     device_id?: string;
     hardware_badge?: string;
     email?: string;
+    issued_at?: number;
     profiles?: unknown[];
   };
 
@@ -53,6 +114,12 @@ Deno.serve(async (req) => {
     return json({ valid: false, error: 'device_id e license_hash são obrigatórios.' }, 400);
   }
 
+  const clientIp =
+    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    req.headers.get('cf-connecting-ip') ||
+    deviceId;
+  const rateBucket = `lic:${clientIp.slice(0, 48)}`;
+
   const { data: license, error: licErr } = await supabase
     .from('licenses')
     .select('*')
@@ -60,6 +127,23 @@ Deno.serve(async (req) => {
     .maybeSingle();
 
   if (licErr || !license) {
+    const { data: rl } = await supabase
+      .rpc('_internal_check_rate_limit', {
+        p_bucket: rateBucket,
+        p_max_attempts: 10,
+        p_window_seconds: 900,
+        p_lock_seconds: 900,
+      })
+      .maybeSingle();
+    if (rl && rl.allowed === false) {
+      return json(
+        {
+          valid: false,
+          error: `Muitas tentativas inválidas. Aguarde ${Math.ceil((rl.retry_after_seconds ?? 900) / 60)} min.`,
+        },
+        429
+      );
+    }
     return json({ valid: false, revoked: true, error: 'Chave de licença não encontrada.' }, 401);
   }
 
@@ -82,9 +166,22 @@ Deno.serve(async (req) => {
     return json({ valid: false, revoked: true, error: 'Esta licença expirou.' }, 403);
   }
 
+  const provider = license.payment_provider === 'manual' ? 'supabase' : license.payment_provider;
+
   if (action === 'activate') {
     const email = (body.email ?? '').trim().toLowerCase();
     if (email && license.customer_email && email !== license.customer_email.toLowerCase()) {
+      const { data: rl } = await supabase
+        .rpc('_internal_check_rate_limit', {
+          p_bucket: rateBucket,
+          p_max_attempts: 10,
+          p_window_seconds: 900,
+          p_lock_seconds: 900,
+        })
+        .maybeSingle();
+      if (rl && rl.allowed === false) {
+        return json({ valid: false, error: 'Limite de tentativas excedido. Aguarde 15 minutos.' }, 429);
+      }
       return json(
         { valid: false, error: 'O e-mail informado não corresponde ao comprador da chave.' },
         403
@@ -119,12 +216,33 @@ Deno.serve(async (req) => {
       { onConflict: 'license_id,device_id' }
     );
 
+    await supabase.rpc('_internal_reset_rate_limit', { p_bucket: rateBucket });
+
+    const now = Date.now();
+    const unsignedToken = {
+      tier: 'PRO',
+      deviceId,
+      licenseHash,
+      licenseKeyMasked: maskKey(String(license.license_key ?? '')),
+      email: license.customer_email || email,
+      provider,
+      issuedAt: now,
+      lastVerifiedAt: now,
+      offlineGraceUntil: now + OFFLINE_GRACE_MS,
+    };
+
+    const signature = await signPayloadEd25519(supabase, unsignedToken);
+
     return json({
       valid: true,
-      provider: license.payment_provider === 'manual' ? 'supabase' : license.payment_provider,
+      provider,
       customer_email: license.customer_email,
       max_devices: license.max_devices,
       used_devices: alreadyOnDevice ? list.length : list.length + 1,
+      signedToken: {
+        ...unsignedToken,
+        signature,
+      },
     });
   }
 
@@ -145,7 +263,29 @@ Deno.serve(async (req) => {
       .update({ last_seen_at: new Date().toISOString() })
       .eq('id', act.id);
 
-    return json({ valid: true, revoked: false });
+    const now = Date.now();
+    const unsignedToken = {
+      tier: 'PRO',
+      deviceId,
+      licenseHash,
+      licenseKeyMasked: maskKey(String(license.license_key ?? '')),
+      email: license.customer_email || (body.email ?? ''),
+      provider,
+      issuedAt: typeof body.issued_at === 'number' && body.issued_at > 0 ? body.issued_at : now,
+      lastVerifiedAt: now,
+      offlineGraceUntil: now + OFFLINE_GRACE_MS,
+    };
+
+    const signature = await signPayloadEd25519(supabase, unsignedToken);
+
+    return json({
+      valid: true,
+      revoked: false,
+      signedToken: {
+        ...unsignedToken,
+        signature,
+      },
+    });
   }
 
   if (action === 'deactivate') {

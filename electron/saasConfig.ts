@@ -14,6 +14,10 @@ export const SAAS_CONFIG = {
     'sb_publishable_ux1dWE4Gc8uX6MCuIw6kog_YgEthqtX'
   ).trim(),
 
+  /** Chave pública Ed25519 (SPKI PEM) usada pelo app para validar tokens assinados pelo servidor. */
+  licensePublicKeyPem:
+    '-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAoEMboNemwJt78UZ+NVYn1K2bXgqVV80+fVToiX2C7+E=\n-----END PUBLIC KEY-----',
+
   /** Endpoint externo de checkout (atualize quando cadastrar seu produto no gateway). */
   checkoutUrl: (
     process.env.VITE_PRO_CHECKOUT_URL ||

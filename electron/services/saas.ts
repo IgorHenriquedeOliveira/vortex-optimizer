@@ -14,9 +14,9 @@ import {
   activateLicenseOnServer,
   deactivateLicenseOnServer,
   getDeviceId,
-  issueSignedLicenseToken,
   loadVerifiedLicenseToken,
   revalidateLicenseOnServer,
+  saveVerifiedLicenseToken,
   syncProfilesToSaasServer,
 } from './licenseGuard';
 
@@ -233,7 +233,7 @@ export async function activateProLicense(
     email,
   });
 
-  if (!validation.valid) {
+  if (!validation.valid || !validation.signedToken) {
     return {
       ok: false,
       error: validation.error || 'Não foi possível validar sua chave de licença.',
@@ -241,11 +241,7 @@ export async function activateProLicense(
   }
 
   const finalEmail = validation.email?.trim() || email.trim() || store.saas.userEmail;
-  const token = await issueSignedLicenseToken({
-    licenseKey,
-    email: finalEmail,
-    provider: validation.provider,
-  });
+  const token = await saveVerifiedLicenseToken(validation.signedToken);
 
   store.saas = {
     ...store.saas,
