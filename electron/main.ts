@@ -130,6 +130,12 @@ function createWindow(): void {
     void mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
   }
 
+  mainWindow.webContents.on('did-fail-load', (_evt, errorCode, errorDescription) => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    const html = `<body style="margin:0;background:#0A0B0E;color:#F3F4F6;font-family:Segoe UI,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh"><div style="max-width:440px;padding:24px;border:1px solid #22262F;border-radius:6px;background:#111317"><h2 style="margin:0 0 8px;font-size:16px">Erro ao carregar interface do VORTEX</h2><p style="margin:0;color:#8B92A0;font-size:13px">Código: ${errorCode} (${errorDescription}). Reinstale pelo instalador oficial.</p></div></body>`;
+    void mainWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+  });
+
   mainWindow.on('closed', () => {
     mainWindow = null;
   });

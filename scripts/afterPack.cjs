@@ -7,7 +7,7 @@ const KEEP_LOCALES = new Set(['pt-BR.pak', 'en-US.pak']);
 /**
  * Hook afterPack do electron-builder:
  * 1. Remove pacotes de idioma nao utilizados e HTML de licencas do Chromium (~48 MB economizados).
- * 2. Grava Electron Fuses no binario para impedir depuracao, injecao NODE_OPTIONS e execucao fora do ASAR.
+ * 2. Grava Electron Fuses seguros no binario (sem quebrar file:// dentro do ASAR).
  */
 exports.default = async function afterPack(context) {
   const appOutDir = context.appOutDir;
@@ -40,8 +40,6 @@ exports.default = async function afterPack(context) {
         [FuseV1Options.EnableCookieEncryption]: true,
         [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
         [FuseV1Options.EnableNodeCliInspectArguments]: false,
-        [FuseV1Options.OnlyLoadAppFromAsar]: true,
-        [FuseV1Options.GrantFileProtocolExtraPrivileges]: false,
       });
       console.log('[VORTEX Security] Electron Fuses aplicados em:', exePath);
     }
